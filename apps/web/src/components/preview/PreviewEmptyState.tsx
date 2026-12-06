@@ -1,4 +1,6 @@
+import { T, useGT } from "gt-react";
 import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import { parseUrl } from "@t3tools/shared/url";
 import { Globe, History, RadioTower } from "lucide-react";
 import { useState } from "react";
 
@@ -32,6 +34,7 @@ export function PreviewEmptyState({
   onRemoveRecent,
   onOpenUrl,
 }: Props) {
+  const gt = useGT();
   const servers = useDiscoveredLocalServers({
     environmentId,
     configuredUrls,
@@ -45,7 +48,7 @@ export function PreviewEmptyState({
   // The toggle only appears when it filters something out.
   const canScope = worktreeServers.length > 0 && worktreeServers.length < servers.length;
   const visibleServers = canScope && scope === "worktree" ? worktreeServers : servers;
-  const recents = recentEntries.filter((entry) => URL.canParse(entry.url)).slice(0, 8);
+  const recents = recentEntries.filter((entry) => parseUrl(entry.url) !== null).slice(0, 8);
 
   if (servers.length === 0 && recents.length === 0) {
     return (
@@ -53,10 +56,14 @@ export function PreviewEmptyState({
         <EmptyMedia variant="icon">
           <Globe className="size-4.5 text-muted-foreground" />
         </EmptyMedia>
-        <EmptyTitle>No preview yet</EmptyTitle>
+        <EmptyTitle>
+          <T>No preview yet</T>
+        </EmptyTitle>
         <EmptyDescription>
-          Type a URL above, or run a dev script. Local servers this thread starts will show up here
-          automatically.
+          <T>
+            Type a URL above, or run a dev script. Local servers this thread starts will show up
+            here automatically.
+          </T>
         </EmptyDescription>
       </Empty>
     );
@@ -69,7 +76,9 @@ export function PreviewEmptyState({
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <History className="size-4 shrink-0" />
-              <h2 className="font-medium">Recently used</h2>
+              <h2 className="font-medium">
+                <T>Recently used</T>
+              </h2>
             </div>
             <DiscoveryList>
               {recents.map((entry) => (
@@ -88,10 +97,12 @@ export function PreviewEmptyState({
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <RadioTower className="size-4 shrink-0" />
-              <h2 className="font-medium">Local servers</h2>
+              <h2 className="font-medium">
+                <T>Local servers</T>
+              </h2>
               {canScope ? (
                 <ToggleGroup
-                  aria-label="Local server scope"
+                  aria-label={gt`Local server scope`}
                   className="ml-auto"
                   value={[scope]}
                   onValueChange={(value) => {
@@ -99,8 +110,10 @@ export function PreviewEmptyState({
                     if (next === "worktree" || next === "all") setScope(next);
                   }}
                 >
-                  <Toggle value="worktree">This worktree {worktreeServers.length}</Toggle>
-                  <Toggle value="all">All {servers.length}</Toggle>
+                  <Toggle value="worktree">
+                    {gt`This worktree ${{ count: worktreeServers.length }}`}
+                  </Toggle>
+                  <Toggle value="all">{gt`All ${{ count: servers.length }}`}</Toggle>
                 </ToggleGroup>
               ) : null}
             </div>
@@ -115,7 +128,7 @@ export function PreviewEmptyState({
               ))}
             </DiscoveryList>
             <p className="px-1 text-xs text-muted-foreground">
-              Select a live local server to open it in this browser tab.
+              <T>Select a live local server to open it in this browser tab.</T>
             </p>
           </div>
         ) : null}

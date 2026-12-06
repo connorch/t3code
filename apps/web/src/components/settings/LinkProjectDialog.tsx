@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { T, useGT } from "gt-react";
 
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { ProjectFavicon } from "../ProjectFavicon";
@@ -59,6 +60,7 @@ export function LinkProjectDialog({
   onOpenChange: (open: boolean) => void;
   onSubmit: (input: { target: SidebarProjectSnapshot; name: string }) => void;
 }) {
+  const gt = useGT();
   const [targetKey, setTargetKey] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -86,15 +88,21 @@ export function LinkProjectDialog({
     <Dialog open onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Link project</DialogTitle>
+          <DialogTitle>
+            <T>Link project</T>
+          </DialogTitle>
           <DialogDescription>
-            Linked projects appear as one project and new threads can start on any of their
-            machines. Links are saved on this device.
+            <T>
+              Linked projects appear as one project and new threads can start on any of their
+              machines. Links are saved on this device.
+            </T>
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div className="grid gap-1.5">
-            <span className="text-xs font-medium text-foreground">Link with</span>
+            <span className="text-xs font-medium text-foreground">
+              <T>Link with</T>
+            </span>
             <Combobox
               items={filteredKeys}
               filteredItems={filteredKeys}
@@ -109,7 +117,7 @@ export function LinkProjectDialog({
               }}
             >
               <ComboboxTrigger
-                aria-label="Project to link with"
+                aria-label={gt`Project to link with`}
                 render={<SelectButton size="sm" className="w-full" />}
               >
                 {target ? (
@@ -118,18 +126,22 @@ export function LinkProjectDialog({
                     <span className="min-w-0 truncate">{target.displayName}</span>
                   </span>
                 ) : (
-                  <span className="text-muted-foreground">Choose a project</span>
+                  <span className="text-muted-foreground">
+                    <T>Choose a project</T>
+                  </span>
                 )}
               </ComboboxTrigger>
               <ComboboxPopup align="start" side="bottom" className="w-[var(--anchor-width)]">
                 <ComboboxSearchInput
-                  aria-label="Search projects"
-                  placeholder="Search projects..."
+                  aria-label={gt`Search projects`}
+                  placeholder={gt`Search projects...`}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                 />
-                <ComboboxEmpty>No other projects.</ComboboxEmpty>
-                <ComboboxList className="max-h-72">
+                <ComboboxEmpty>
+                  <T>No other projects.</T>
+                </ComboboxEmpty>
+                <ComboboxList scrollAreaClassName="max-h-72">
                   {filtered.map((group, index) => (
                     <ComboboxItem
                       key={group.projectKey}
@@ -153,9 +165,11 @@ export function LinkProjectDialog({
             </Combobox>
           </div>
           <div className="grid gap-1.5">
-            <span className="text-xs font-medium text-foreground">Name</span>
+            <span className="text-xs font-medium text-foreground">
+              <T>Name</T>
+            </span>
             <Input
-              aria-label="Linked project name"
+              aria-label={gt`Linked project name`}
               value={name}
               onChange={(event) => setName(event.target.value)}
               onKeyDown={(event) => {
@@ -169,10 +183,10 @@ export function LinkProjectDialog({
         </DialogPanel>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            <T>Cancel</T>
           </Button>
           <Button disabled={!target || name.trim().length === 0 || isSubmitting} onClick={submit}>
-            Link
+            <T>Link</T>
           </Button>
         </DialogFooter>
       </DialogPopup>

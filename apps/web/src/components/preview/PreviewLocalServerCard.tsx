@@ -1,5 +1,7 @@
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { useThreadShell } from "~/state/entities";
+import { msg, useMessages } from "gt-react";
+import { parseUrl } from "@t3tools/shared/url";
 import { DiscoveryListRow } from "../ui/discovery-list";
 
 import { PreviewFaviconIcon } from "./PreviewFaviconIcon";
@@ -17,6 +19,7 @@ interface Props {
  * description names the thread whose terminal started the server.
  */
 export function PreviewLocalServerCard({ threadRef, server, onOpen }: Props) {
+  const m = useMessages();
   const ownerThread = useThreadShell(
     server.terminal
       ? { environmentId: threadRef.environmentId, threadId: server.terminal.threadId }
@@ -27,15 +30,15 @@ export function PreviewLocalServerCard({ threadRef, server, onOpen }: Props) {
       onClick={onOpen}
       icon={<PreviewFaviconIcon threadRef={threadRef} url={server.requestedUrl} />}
       title={describeAddress(server)}
-      description={ownerThread?.title ?? server.processName ?? "Listening"}
+      description={
+        ownerThread?.title ??
+        server.processName ??
+        m(msg({ context: "a local server is listening on a port" })`Listening`)
+      }
     />
   );
 }
 
 function describeAddress(server: PreviewableServer): string {
-  try {
-    return new URL(server.url).host;
-  } catch {
-    return `${server.host}:${server.port}`;
-  }
+  return parseUrl(server.url)?.host ?? `${server.host}:${server.port}`;
 }

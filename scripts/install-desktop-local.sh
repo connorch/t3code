@@ -32,7 +32,7 @@ for arg in "$@"; do
 done
 
 # The build signs with a stable identity so macOS keeps the Local Network
-# grant across rebuilds (docs/operations/development.md#local-macos-signing).
+# grant across rebuilds (docs/operations/00_development.md#local-macos-signing).
 # Without one it falls back to ad-hoc, so the first run on a Mac creates
 # "T3 Code Local Signing" in the System keychain, the only keychain a
 # Tailscale SSH session searches, so local and remote builds sign alike.

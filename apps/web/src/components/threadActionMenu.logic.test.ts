@@ -15,6 +15,7 @@ const baseState: ThreadActionMenuState = {
   canSnoozeNow: true,
   isRegeneratingTitle: false,
   isRunning: false,
+  hasCompletedRun: true,
   supports: {
     settlement: true,
     autoSettleOptOut: true,
@@ -67,23 +68,16 @@ describe("buildThreadActionMenuItems", () => {
     },
   );
 
-  it("disables copy-transcript until the thread detail is loaded", () => {
-    const findTranscript = (state: ThreadActionMenuState) =>
-      buildThreadActionMenuItems(state)
-        .find((item) => item.id === "copy")
-        ?.children?.find((child) => child.id === "copy-transcript");
-    expect(findTranscript(baseState)?.disabled).toBe(true);
-    expect(findTranscript({ ...baseState, hasTranscript: true })?.disabled).toBe(false);
-  });
-
-  it("disables archive and turning into a project while the thread is running", () => {
+  it("disables archive, moving and turning into a project while the thread is running", () => {
     const items = buildThreadActionMenuItems({
       ...baseState,
       isRunning: true,
       canTurnIntoProject: true,
+      canContinueElsewhere: true,
     });
     expect(items.find((item) => item.id === "archive")?.disabled).toBe(true);
     expect(items.find((item) => item.id === "turn-into-project")?.disabled).toBe(true);
+    expect(items.find((item) => item.id === "continue-elsewhere")?.disabled).toBe(true);
   });
 });
 

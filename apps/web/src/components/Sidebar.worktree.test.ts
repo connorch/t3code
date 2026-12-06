@@ -1,3 +1,4 @@
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import {
   applyWorktreeCardToDropTarget,
@@ -127,10 +128,13 @@ describe("worktreeCardSiblings", () => {
       settledOverride?: Shell["settledOverride"];
       snoozedUntil?: string | null;
       subagent?: boolean;
+      sideChat?: boolean;
+      workflowStep?: boolean;
     } = {},
   ): Shell => ({
-    id,
-    environmentId: "env",
+    id: ThreadId.make(id),
+    environmentId: EnvironmentId.make("env"),
+    projectId: "project",
     worktreePath: overrides.worktreePath === undefined ? "/wt/x" : overrides.worktreePath,
     archivedAt: overrides.archivedAt ?? null,
     settledOverride: overrides.settledOverride ?? null,
@@ -140,7 +144,13 @@ describe("worktreeCardSiblings", () => {
     hasPendingUserInput: false,
     session: null,
     latestTurn: null,
-    lineage: { relationshipToParent: overrides.subagent ? "subagent" : null },
+    lineage: {
+      parentThreadId: null,
+      rootThreadId: ThreadId.make(id),
+      relationshipToParent: overrides.subagent ? "subagent" : null,
+      ...(overrides.sideChat ? { sideChat: true } : {}),
+      ...(overrides.workflowStep ? { workflowStep: true } : {}),
+    },
   });
   it("excludes the thread itself and members that left the card", () => {
     const now = "2026-09-17T12:00:00.000Z";
@@ -154,6 +164,8 @@ describe("worktreeCardSiblings", () => {
         shell("elsewhere", { worktreePath: "/wt/y" }),
         shell("root", { worktreePath: null }),
         shell("subagent", { subagent: true }),
+        shell("side-chat", { sideChat: true }),
+        shell("workflow-step", { workflowStep: true }),
       ],
       shell("self"),
       { now },

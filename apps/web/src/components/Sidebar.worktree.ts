@@ -1,4 +1,9 @@
 import {
+  filterVisibleThreadListThreads,
+  type VisibleThreadListThread,
+  type FilterVisibleThreadListOptions,
+} from "@t3tools/client-runtime/state/thread-list";
+import {
   effectiveSnoozed,
   type ThreadSnoozeShell,
 } from "@t3tools/client-runtime/state/thread-settled";
@@ -176,19 +181,15 @@ export function dropSplitsForeignWorktreeCard(
 }
 
 type WorktreeSiblingShell = WorktreeCardThread &
+  VisibleThreadListThread &
   ThreadSnoozeShell & {
     readonly archivedAt: string | null;
     readonly settledOverride: SidebarThreadSummary["settledOverride"];
     readonly pinnedAt?: string | null | undefined;
-    readonly lineage: Pick<SidebarThreadSummary["lineage"], "relationshipToParent">;
   };
 
-// Subagent threads never render in the sidebar, so they are not card members:
-// counting them would show a card as pinned through a hidden row and fan card
-// gestures out to it.
 function isLiveCardMember(shell: WorktreeSiblingShell, options: { readonly now: string }) {
   return (
-    shell.lineage.relationshipToParent !== "subagent" &&
     shell.archivedAt === null &&
     shell.settledOverride !== "settled" &&
     !effectiveSnoozed(shell, options)
@@ -204,11 +205,17 @@ function isLiveCardMember(shell: WorktreeSiblingShell, options: { readonly now: 
 export function worktreeCardSiblings<T extends WorktreeSiblingShell>(
   shells: ReadonlyArray<T>,
   thread: WorktreeSiblingShell,
-  options: { readonly now: string },
+  options: { readonly now: string } & Pick<FilterVisibleThreadListOptions, "delegatedUnderParent">,
 ): T[] {
   const key = worktreeCardKey(thread);
   if (key === null || !isLiveCardMember(thread, options)) return [];
-  return shells.filter(
+  // Use the sidebar's visibility rules before fanning actions out to members.
+  const visible = filterVisibleThreadListThreads(shells, options);
+  if (
+    !visible.some((shell) => shell.id === thread.id && shell.environmentId === thread.environmentId)
+  )
+    return [];
+  return visible.filter(
     (shell) =>
       shell.id !== thread.id && worktreeCardKey(shell) === key && isLiveCardMember(shell, options),
   );

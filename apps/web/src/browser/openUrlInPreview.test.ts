@@ -147,3 +147,23 @@ describe.each(Object.entries(entryPoints))("%s links", (_name, open) => {
     expect(panelState().surfaces.map((surface) => surface.id)).toEqual(["browser:created"]);
   });
 });
+
+it("honors background and explicit profile opens even when the URL already has a tab", async () => {
+  addTab(snapshot("existing"));
+  addTab(snapshot("other", "https://other.example/"));
+  const openPreview = vi.fn(async () => AsyncResult.success(snapshot("created")));
+
+  await openUrlInPreview({ threadRef, url, openPreview, background: true });
+  expect(openPreview).toHaveBeenCalledOnce();
+  expect(panelState().activeSurfaceId).toBe("browser:other");
+  expect(readThreadPreviewState(threadRef).activeTabId).toBe("other");
+
+  openPreview.mockClear();
+  await openUrlInPreview({ threadRef, url, openPreview, profileId: "work" });
+  expect(openPreview).toHaveBeenCalledWith(
+    expect.objectContaining({
+      input: expect.objectContaining({ profileId: "work" }),
+    }),
+  );
+  expect(panelState().activeSurfaceId).toBe("browser:created");
+});
