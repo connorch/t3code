@@ -1654,7 +1654,7 @@ export const selectThreadDetailsOpenByDefault = (settings: ClientSettings) =>
   settings.threadDetailsOpenByDefault;
 
 /** `inlineOpenByDefault` is the client `threadDetailsOpenByDefault` setting. */
-export function selectThreadPanelVisibility(
+function selectThreadPanelVisibility(
   byThreadKey: Record<string, ThreadPanelVisibility>,
   ref: ScopedThreadRef | null | undefined,
   inlineOpenByDefault: boolean,
