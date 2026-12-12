@@ -36,6 +36,7 @@ import {
   RunId,
   ThreadId,
   TurnItemId,
+  type TurnSpeedOption,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Schema from "effect/Schema";
@@ -608,6 +609,8 @@ export interface ProviderAdapterV2TurnInput {
   /** Leading characters of `message.text` that are inline handoff context, not the user's words. */
   readonly inlineContextLength?: number;
   readonly modelSelection: ModelSelection;
+  /** The speed option `modelSelection` carries for this turn only, not as the thread's setting. */
+  readonly turnSpeed?: TurnSpeedOption;
   readonly runtimePolicy: ProviderAdapterV2RuntimePolicy;
   readonly appContext?: ReadonlyArray<{
     readonly key: string;

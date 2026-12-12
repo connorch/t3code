@@ -54,6 +54,7 @@ import {
   isDelegatedAppThread,
   ThreadId,
   type TurnItemId,
+  type TurnSpeedOption,
 } from "@t3tools/contracts";
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
@@ -1019,6 +1020,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
     readonly codexInput: ReadonlyArray<CodexSchema.V2TurnStartParams__UserInput>;
     readonly runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy;
     readonly modelSelection: ModelSelection;
+    readonly turnSpeed?: TurnSpeedOption;
     readonly models?: ReadonlyArray<ServerProviderModel>;
     readonly hasT3Mcp?: boolean;
     readonly agentFeedback?: AgentFeedbackMode;
@@ -1039,11 +1041,14 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
     const selectedEffort = codexReasoningEffort(input.models ?? [], input.modelSelection);
     const effort =
       selectedEffort === undefined ? undefined : yield* decodeTurnReasoningEffort(selectedEffort);
-    // ChatGPT subscription sharing rejects service tiers.
+    // ChatGPT subscription sharing rejects service tiers. Codex keeps `serviceTier` for later
+    // turns, so a one-turn speed goes as `serviceTierForTurn` and leaves the thread's tier alone.
+    const turnTier = input.turnSpeed?.id === "serviceTier" ? input.turnSpeed.value : undefined;
     const serviceTier =
-      input.subscriptionSharing === true
+      input.subscriptionSharing === true || turnTier !== undefined
         ? undefined
         : getCodexServiceTierOptionValue(input.modelSelection);
+    const serviceTierForTurn = input.subscriptionSharing === true ? undefined : turnTier;
     // A chosen program goes as is, even one the model lacks, so Codex rejects it visibly.
     const cyberAccessProgram =
       input.cyberAccess === undefined
@@ -1107,6 +1112,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
       ...(sandboxPolicy === undefined ? {} : { sandboxPolicy }),
       ...(effort === undefined ? {} : { effort }),
       ...(serviceTier === undefined ? {} : { serviceTier }),
+      ...(serviceTierForTurn === undefined ? {} : { serviceTierForTurn }),
       // Codex keeps no per-thread choice for this, so every turn must carry it.
       ...(cyberAccessProgram === undefined ? {} : { cyberAccessProgram }),
       // Codex supplies its own mode instructions; send both modes to clear Plan on exit.
@@ -8885,6 +8891,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
               codexInput,
               runtimePolicy: turnInput.runtimePolicy,
               modelSelection: turnInput.modelSelection,
+              ...(turnInput.turnSpeed === undefined ? {} : { turnSpeed: turnInput.turnSpeed }),
               hasT3Mcp: mcpSession !== undefined,
               agentFeedback: turnInput.agentFeedback ?? "off",
               browserToolsAvailable: mcpSession?.browserToolsAvailable ?? true,

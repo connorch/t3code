@@ -3362,8 +3362,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           : "automatic-queue";
       const startingRun: OrchestrationV2Run = {
         ...queuedRun,
-        queuedTurnSpeed: undefined,
-        modelSelection: withTurnSpeed(queuedRun.modelSelection, queuedRun.queuedTurnSpeed),
+        modelSelection: withTurnSpeed(queuedRun.modelSelection, queuedRun.turnSpeed),
         providerThreadId: queuedProviderThread.id,
         ordinal,
         status: "starting",
@@ -7186,7 +7185,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       | "runtimeRequests"
     >;
     readonly modelSelection: ModelSelection;
-    readonly threadSelection?: ModelSelection;
     readonly targetRunId: OrchestrationV2Run["id"];
     readonly messageId: OrchestrationV2ConversationMessage["id"];
     readonly text: string;
@@ -7472,10 +7470,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       if (
         steerCarriesSelection &&
         (instanceChanged ||
-          !modelSelectionsEqual(
-            input.projection.thread.modelSelection,
-            input.threadSelection ?? input.modelSelection,
-          ))
+          !modelSelectionsEqual(input.projection.thread.modelSelection, input.modelSelection))
       ) {
         yield* emitEvent({
           type: instanceChanged ? "thread.provider-switched" : "thread.model-selection-updated",
@@ -7485,7 +7480,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           payload: {
             ...input.projection.thread,
             providerInstanceId: input.modelSelection.instanceId,
-            modelSelection: input.threadSelection ?? input.modelSelection,
+            modelSelection: input.modelSelection,
             updatedAt: now,
           },
         });
@@ -7836,7 +7831,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         payload: {
           ...input.projection.thread,
           providerInstanceId: input.modelSelection.instanceId,
-          modelSelection: input.threadSelection ?? input.modelSelection,
+          modelSelection: input.modelSelection,
           updatedAt: now,
         },
       });
@@ -8827,10 +8822,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         projection,
         modelSelection:
           delegatedCompletion === undefined && notification === undefined
-            ? withTurnSpeed(modelSelection, command.turnSpeed)
+            ? modelSelection
             : (projection.runs.find((run) => run.id === dispatchMode.targetRunId)?.modelSelection ??
               modelSelection),
-        ...(command.turnSpeed ? { threadSelection: modelSelection } : {}),
         delegatedCompletion,
         ...(notification === undefined ? {} : { notification }),
         targetRunId: dispatchMode.targetRunId,
@@ -9088,7 +9082,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ordinal,
         providerInstanceId: modelSelection.instanceId,
         modelSelection,
-        queuedTurnSpeed: command.turnSpeed,
+        ...(command.turnSpeed === undefined ? {} : { turnSpeed: command.turnSpeed }),
         providerThreadId: queuedProviderThread.id,
         userMessageId: command.messageId,
         rootNodeId,
@@ -9536,6 +9530,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ordinal,
         providerInstanceId: modelSelection.instanceId,
         modelSelection: withTurnSpeed(modelSelection, command.turnSpeed),
+        ...(command.turnSpeed === undefined ? {} : { turnSpeed: command.turnSpeed }),
         providerThreadId,
         userMessageId: command.messageId,
         rootNodeId,
@@ -13655,8 +13650,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       events,
       effects,
       projection,
-      modelSelection: withTurnSpeed(modelSelection, queuedRun.queuedTurnSpeed),
-      threadSelection: modelSelection,
+      modelSelection,
       targetRunId: command.targetRunId,
       messageId: queuedMessage.id,
       text: queuedMessage.text,
@@ -13972,8 +13966,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             ...queuedRun,
             modelSelection,
             providerInstanceId: modelSelection.instanceId,
-            queuedTurnSpeed: modelSelectionsEqual(modelSelection, queuedRun.modelSelection)
-              ? queuedRun.queuedTurnSpeed
+            turnSpeed: modelSelectionsEqual(modelSelection, queuedRun.modelSelection)
+              ? queuedRun.turnSpeed
               : undefined,
           };
     if (

@@ -453,7 +453,7 @@ export function useComposerSend(input: ComposerSendInput) {
 
   const onSend = async (
     e?: { preventDefault: () => void },
-    dispatchMode: ComposerDispatchMode = "auto",
+    requestedDispatchMode: ComposerDispatchMode = "auto",
     requestedIntent: ComposerSubmissionIntent = "foreground",
     directAnnotation?: {
       annotation: PreviewAnnotationPayload;
@@ -467,6 +467,9 @@ export function useComposerSend(input: ComposerSendInput) {
     e?.preventDefault();
     const sendsFast = requestedIntent === "fast";
     const submissionIntent = sendsFast ? "foreground" : requestedIntent;
+    // A steer joins the running turn at its speed, so a fast message waits for a turn of its own.
+    const dispatchMode =
+      sendsFast && requestedDispatchMode === "steer" ? "queue" : requestedDispatchMode;
     // What the user pressed send on; uploads below can take a while, and a redirect must not
     // decline approvals for a draft that changed meanwhile.
     let promptAtSend = detachedOverride ? detachedOverride.prompt : promptRef.current;

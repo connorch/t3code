@@ -932,7 +932,8 @@ export const OrchestrationV2Run = Schema.Struct({
   activeAttemptId: Schema.NullOr(RunAttemptId),
   status: OrchestrationV2RunStatus,
   queuePosition: Schema.optional(Schema.NullOr(PositiveInt)),
-  queuedTurnSpeed: Schema.optional(TurnSpeedOption),
+  /** A speed for this run only; `modelSelection` includes it once the run starts. */
+  turnSpeed: Schema.optional(TurnSpeedOption),
   queueHeld: Schema.optional(Schema.Boolean),
   /** The sender asked for a separate turn; it is not an ordering barrier for a later auto send. */
   explicitQueue: Schema.optional(Schema.Literal(true)),

@@ -240,6 +240,32 @@ describe("CodexAdapterV2 runtime policy", () => {
     }),
   );
 
+  it.effect(
+    "sends a one-turn speed as serviceTierForTurn so later turns keep the thread's tier",
+    () =>
+      Effect.gen(function* () {
+        const build = (turnSpeed?: { readonly id: "serviceTier"; readonly value: string }) =>
+          CodexAdapterV2.buildCodexTurnStartParams({
+            nativeThreadId: "native-turn-speed",
+            codexInput: [{ type: "text", text: "test" }],
+            runtimePolicy: { runtimeMode: "full-access", interactionMode: "default", cwd: null },
+            modelSelection: {
+              instanceId: ProviderInstanceId.make("codex"),
+              model: "gpt-5.4",
+              options: [{ id: "serviceTier", value: turnSpeed?.value ?? "default" }],
+            },
+            ...(turnSpeed === undefined ? {} : { turnSpeed }),
+          });
+
+        const fast = yield* build({ id: "serviceTier", value: "priority" });
+        assert.equal(fast.serviceTierForTurn, "priority");
+        assert.isUndefined(fast.serviceTier);
+        const normal = yield* build();
+        assert.equal(normal.serviceTier, "default");
+        assert.isUndefined(normal.serviceTierForTurn);
+      }),
+  );
+
   it.effect("grants a multi-folder thread's other folders only to a writable sandbox", () =>
     Effect.gen(function* () {
       const workspace = {
