@@ -7,6 +7,7 @@ import {
   ProviderInstanceId,
   type ProviderOptionDescriptor,
   type ProviderOptionSelection,
+  type TurnSpeedOption,
 } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -124,6 +125,29 @@ export function draftModelPickMatchesThread(pick: ModelSelection, thread: ModelS
     ]);
   };
   return modelSelectionsEqual(withoutFastModeOff(pick), withoutFastModeOff(thread));
+}
+
+/**
+ * The option that runs one turn at the model's Fast speed: Claude's `fastMode` toggle or a "Fast"
+ * service tier. Undefined when the model has no Fast speed or the selection already runs Ultrafast.
+ */
+export function fastTurnSpeed(
+  caps: ModelCapabilities,
+  selection: ModelSelection,
+): TurnSpeedOption | undefined {
+  for (const descriptor of caps.optionDescriptors ?? []) {
+    if (descriptor.type === "boolean" && descriptor.id === "fastMode") {
+      return { id: "fastMode", value: true };
+    }
+    if (descriptor.type === "select" && descriptor.id === "serviceTier") {
+      const tier = (label: string) => descriptor.options.find((option) => option.label === label);
+      const current = getRawSelectionValueById(selection.options, "serviceTier");
+      if (current !== undefined && current === tier("Ultrafast")?.id) return undefined;
+      const fast = tier("Fast");
+      return fast ? { id: "serviceTier", value: fast.id } : undefined;
+    }
+  }
+  return undefined;
 }
 
 /** Cursor ACP can default Fast to true; T3 requires a user selection. */

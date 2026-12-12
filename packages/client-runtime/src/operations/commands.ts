@@ -31,6 +31,7 @@ import {
   type ThreadId,
   type ThreadToolOverrides,
   type ThreadEnvMode,
+  type TurnSpeedOption,
   type UploadChatAttachment,
   type GuestMessageId,
 } from "@t3tools/contracts";
@@ -217,6 +218,8 @@ interface StartThreadBootstrap {
 }
 
 export interface StartThreadTurnInput extends ThreadCommandInput {
+  /** A speed for this turn only; the thread keeps its own selection. */
+  readonly turnSpeed?: TurnSpeedOption;
   readonly manualContinuationOfRunId?: RunId;
   readonly message: {
     readonly messageId: MessageId;
@@ -931,6 +934,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       workspaceStrategy,
       ...(bootstrap?.group === undefined ? {} : { group: bootstrap.group }),
       initialMessage: {
+        ...(input.turnSpeed === undefined ? {} : { turnSpeed: input.turnSpeed }),
         messageId: input.message.messageId,
         text: input.message.text,
         ...(context ? { context } : {}),
@@ -969,6 +973,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
         ...(input.sourceProposedPlan === undefined
           ? {}
           : { sourcePlanRef: input.sourceProposedPlan }),
+        ...(input.turnSpeed === undefined ? {} : { turnSpeed: input.turnSpeed }),
         ...(input.freshContext ? { freshContext: true } : {}),
         dispatchMode: { type: "start_immediately" },
       },
@@ -1000,6 +1005,7 @@ export const startThreadTurn = Effect.fn("EnvironmentCommands.startThreadTurn")(
       ...(input.sourceProposedPlan === undefined
         ? {}
         : { sourcePlanRef: input.sourceProposedPlan }),
+      ...(input.turnSpeed === undefined ? {} : { turnSpeed: input.turnSpeed }),
       ...(input.freshContext ? { freshContext: true } : {}),
       ...(requestedMode !== "queue" ? { deliveryIntent: requestedMode } : {}),
       dispatchMode,

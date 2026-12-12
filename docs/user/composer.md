@@ -35,6 +35,10 @@ in place.
 
 See [images and videos](#images-and-videos-in-messages) for previewing and saving media.
 
+## Send one message in Fast mode
+
+`Option+Enter` (macOS) or `Alt+Enter` (Windows/Linux) sends the message with the model's Fast speed for that turn only. The model picker keeps its speed, so the next message goes out at your usual speed. Models without a Fast speed send normally. Remap `composer.sendFast` in **Settings → Keybindings**.
+
 ## Send while the agent is working
 
 Choose your default follow-up behavior in **Settings → Chat → Follow-up behavior** (per client):

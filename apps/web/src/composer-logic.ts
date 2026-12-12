@@ -28,7 +28,8 @@ import {
 
 export type ComposerTriggerKind = "path" | "pull-request" | "slash-command" | "skill";
 export type ComposerSlashCommand = "model" | "side" | "btw" | "clear";
-export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate";
+/** `fast` is a foreground send whose one turn runs at the model's Fast speed. */
+export type ComposerSubmissionIntent = "foreground" | "background" | "next" | "alternate" | "fast";
 
 export interface ComposerTrigger {
   kind: ComposerTriggerKind;
@@ -93,7 +94,8 @@ export function composerSubmissionIntentForKey(input: {
             candidate === "composer.sendAlternate" ||
             candidate === "composer.sendBackground" ||
             candidate === "composer.sendAndNewThread" ||
-            candidate === "composer.sendAndNextThread",
+            candidate === "composer.sendAndNextThread" ||
+            candidate === "composer.sendFast",
         }),
     readContext: () => ({
       ...(typeof input.context === "function" ? input.context() : input.context),
@@ -108,6 +110,7 @@ export function composerSubmissionIntentForKey(input: {
   if (command === "composer.sendBackground" && input.isDraftThread) return "background";
   if (command === "composer.sendAndNewThread" && !input.isDraftThread) return "background";
   if (command === "composer.sendAndNextThread" && !input.isDraftThread) return "next";
+  if (command === "composer.sendFast") return "fast";
   // `useChatShortcuts` consumes `thread.steerQueuedMessage` whenever a queued message exists,
   // so reaching here means the queue is empty.
   if (

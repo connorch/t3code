@@ -51,7 +51,8 @@ import {
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import { createModelSelection } from "@t3tools/shared/model";
+import { createModelSelection, fastTurnSpeed } from "@t3tools/shared/model";
+import { getProviderModelCapabilities } from "../../providerModels";
 import { type SetStateAction, useLayoutEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -453,7 +454,7 @@ export function useComposerSend(input: ComposerSendInput) {
   const onSend = async (
     e?: { preventDefault: () => void },
     dispatchMode: ComposerDispatchMode = "auto",
-    submissionIntent: ComposerSubmissionIntent = "foreground",
+    requestedIntent: ComposerSubmissionIntent = "foreground",
     directAnnotation?: {
       annotation: PreviewAnnotationPayload;
       image: ComposerImageAttachment | null;
@@ -464,6 +465,8 @@ export function useComposerSend(input: ComposerSendInput) {
     },
   ) => {
     e?.preventDefault();
+    const sendsFast = requestedIntent === "fast";
+    const submissionIntent = sendsFast ? "foreground" : requestedIntent;
     // What the user pressed send on; uploads below can take a while, and a redirect must not
     // decline approvals for a draft that changed meanwhile.
     let promptAtSend = detachedOverride ? detachedOverride.prompt : promptRef.current;
@@ -1656,6 +1659,16 @@ export function useComposerSend(input: ComposerSendInput) {
           )
         : null;
       if (backgroundThreadRef) beginBackgroundDraftSubmissionByRef(backgroundThreadRef);
+      const turnSpeed = sendsFast
+        ? fastTurnSpeed(
+            getProviderModelCapabilities(
+              ctxSelectedProviderModels,
+              ctxSelectedModel,
+              ctxSelectedProvider,
+            ),
+            ctxSelectedModelSelection,
+          )
+        : undefined;
       const startPromise = startThreadTurn({
         environmentId,
         input: {
@@ -1672,6 +1685,7 @@ export function useComposerSend(input: ComposerSendInput) {
             }),
           },
           modelSelection: ctxSelectedModelSelection,
+          ...(turnSpeed === undefined ? {} : { turnSpeed }),
           titleSeed: title,
           runtimeMode,
           interactionMode: DEFAULT_INTERACTION_MODE,

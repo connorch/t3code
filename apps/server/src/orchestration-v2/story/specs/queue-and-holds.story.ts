@@ -182,6 +182,29 @@ describe("Spec: Queue and Holds", () => {
     },
   );
 
+  it.effect("runs a sent or queued turn at its turn speed without changing the thread's", () => {
+    const fast = { id: "serviceTier", value: "priority" } as const;
+    const fastModel = { ...codexModel, options: [fast] };
+    const story = Story.make({ name: "queue-turn-speed", defaultModel: codexModel });
+    const t1 = Thread.ref("turn-speed");
+    return story(
+      Story.when(Thread.create(t1)),
+      Story.when(Thread.send(t1, "sent-fast", { modelSelection: codexModel, turnSpeed: fast })),
+      Story.turnStarts(t1, "sent-fast"),
+      Story.when(Thread.queue(t1, "queued-fast", { modelSelection: codexModel, turnSpeed: fast })),
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.turnStarts(t1, "queued-fast"),
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.projection(t1, (p) => {
+        assert.deepEqual(
+          p.runs.map((run) => run.modelSelection),
+          [fastModel, fastModel],
+        );
+        assert.deepEqual(p.thread.modelSelection, codexModel);
+      }),
+    );
+  });
+
   it.effect("places held queued messages after a continuation that started first", () => {
     const story = Story.make({ name: "queue-continuation-order" });
     const t1 = Thread.ref("continuation-order");

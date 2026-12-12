@@ -16,6 +16,7 @@ import {
   type RuntimeMode,
   RuntimeRequestId,
   ThreadId,
+  type TurnSpeedOption,
 } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
@@ -96,6 +97,7 @@ const delegatedTask = (
 interface SendOptions {
   readonly attachments?: ReadonlyArray<ChatAttachment>;
   readonly modelSelection?: ModelSelection;
+  readonly turnSpeed?: TurnSpeedOption;
   readonly createdBy?: "user" | "agent";
   readonly creationSource?: "web" | "mcp" | "provider" | "server";
   readonly senderThreadId?: ThreadId;
@@ -122,6 +124,7 @@ const dispatchMessage = (
   text,
   attachments: [...(options.attachments ?? [])],
   ...(options.modelSelection === undefined ? {} : { modelSelection: options.modelSelection }),
+  ...(options.turnSpeed === undefined ? {} : { turnSpeed: options.turnSpeed }),
   ...(options.senderThreadId === undefined ? {} : { senderThreadId: options.senderThreadId }),
   ...(options.freshContext === undefined ? {} : { freshContext: options.freshContext }),
   ...(options.scheduledTaskId === undefined ? {} : { scheduledTaskId: options.scheduledTaskId }),
