@@ -18,6 +18,7 @@ import {
   type ProviderInteractionMode,
   type ThreadGroup,
   type ThreadToolOverrides,
+  type TurnSpeedOption,
   ProjectId,
   type RunId,
   type RuntimeMode,
@@ -93,6 +94,7 @@ export type ThreadLaunchWorkspaceStrategy =
 
 export interface ThreadLaunchInitialMessage {
   readonly messageId?: MessageId;
+  readonly turnSpeed?: TurnSpeedOption | undefined;
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly senderThreadId?: ThreadId;
   readonly text: string;
@@ -1622,6 +1624,9 @@ const make = Effect.gen(function* () {
                 : { senderThreadId: input.initialMessage.senderThreadId }),
               attachments: input.initialMessage.attachments,
               ...(input.initialMessage.context ? { context: input.initialMessage.context } : {}),
+              ...(input.initialMessage.turnSpeed === undefined
+                ? {}
+                : { turnSpeed: input.initialMessage.turnSpeed }),
               ...(input.initialMessage.outputSchema === undefined
                 ? {}
                 : { outputSchema: input.initialMessage.outputSchema }),

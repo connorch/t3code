@@ -6,6 +6,7 @@ import {
   buildExplicitProviderOptionSelectionsFromDescriptors,
   createModelCapabilities,
   createModelSelection,
+  fastTurnSpeed,
   getProviderOptionDescriptors,
   readCustomModelEntries,
   modelSelectionsEqual,
@@ -118,6 +119,39 @@ describe("descriptor helpers", () => {
       instanceId: "codex",
       model: "gpt-5.4",
     });
+  });
+});
+
+describe("fastTurnSpeed", () => {
+  const selection = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5");
+  const tiers = createModelCapabilities({
+    optionDescriptors: [
+      {
+        id: "serviceTier",
+        label: "Speed",
+        type: "select",
+        options: [
+          { id: "default", label: "Standard", isDefault: true },
+          { id: "priority", label: "Fast" },
+          { id: "flex-ultra", label: "Ultrafast" },
+        ],
+      },
+    ],
+  });
+
+  it("turns on the model's Fast toggle or Fast tier", () => {
+    expect(fastTurnSpeed(codexCaps, selection)).toEqual({ id: "fastMode", value: true });
+    expect(fastTurnSpeed(tiers, selection)).toEqual({ id: "serviceTier", value: "priority" });
+  });
+
+  it("keeps Ultrafast and skips models without a Fast speed", () => {
+    const ultrafast = createModelSelection(selection.instanceId, selection.model, [
+      { id: "serviceTier", value: "flex-ultra" },
+    ]);
+    expect(fastTurnSpeed(tiers, ultrafast)).toBeUndefined();
+    expect(fastTurnSpeed(createModelCapabilities({ optionDescriptors: [] }), selection)).toBe(
+      undefined,
+    );
   });
 });
 

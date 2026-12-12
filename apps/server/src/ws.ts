@@ -3032,6 +3032,9 @@ export const layerWsRpc = (
                                 ...(input.initialMessage.context === undefined
                                   ? {}
                                   : { context: input.initialMessage.context }),
+                                ...(input.initialMessage.turnSpeed === undefined
+                                  ? {}
+                                  : { turnSpeed: input.initialMessage.turnSpeed }),
                               },
                             }),
                         createdBy: "user",

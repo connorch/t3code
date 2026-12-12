@@ -7745,6 +7745,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       );
     const restartedRun: OrchestrationV2Run = {
       ...targetRun,
+      // The replacement message runs at the thread's speed, not the replaced one's.
+      turnSpeed: undefined,
       providerInstanceId: input.modelSelection.instanceId,
       modelSelection: input.modelSelection,
       providerThreadId: restartProviderThread.id,
@@ -8499,8 +8501,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       });
     }
     const output = outputSchema === undefined ? {} : { outputSchema };
+    // A one-turn speed applies only to a turn of its own, so that send never joins a running one.
     if (
-      (freshContext || command.outputSchema !== undefined) &&
+      (freshContext || command.outputSchema !== undefined || command.turnSpeed !== undefined) &&
       (dispatchMode.type === "steer_active" || dispatchMode.type === "restart_active")
     ) {
       dispatchMode = { type: "queue_after_active" };
@@ -9068,6 +9071,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ordinal,
         providerInstanceId: modelSelection.instanceId,
         modelSelection,
+        ...(command.turnSpeed === undefined ? {} : { turnSpeed: command.turnSpeed }),
         providerThreadId: queuedProviderThread.id,
         userMessageId: command.messageId,
         rootNodeId,
@@ -9515,6 +9519,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ordinal,
         providerInstanceId: modelSelection.instanceId,
         modelSelection,
+        ...(command.turnSpeed === undefined ? {} : { turnSpeed: command.turnSpeed }),
         providerThreadId,
         userMessageId: command.messageId,
         rootNodeId,
@@ -10365,6 +10370,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ordinal,
       providerInstanceId: modelSelection.instanceId,
       modelSelection,
+      ...(command.turnSpeed === undefined ? {} : { turnSpeed: command.turnSpeed }),
       providerThreadId: providerThread.id,
       userMessageId: command.messageId,
       rootNodeId,
@@ -13475,6 +13481,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         cause: "A message that starts a fresh session can't steer the current turn.",
       });
     }
+    // A steer joins the running turn at its speed, so a one-turn speed needs a turn of its own.
+    if (queuedRun.turnSpeed !== undefined) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: "A message sent in Fast mode can't steer the current turn.",
+      });
+    }
     // Steering joins a turn that was not asked for this message's result, so it would be lost.
     if (queuedRun.outputSchema !== undefined) {
       return yield* new OrchestratorDispatchError({
@@ -13946,7 +13960,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     let updatedRun =
       command.modelSelection === undefined
         ? queuedRun
-        : { ...queuedRun, modelSelection, providerInstanceId: modelSelection.instanceId };
+        : {
+            ...queuedRun,
+            modelSelection,
+            providerInstanceId: modelSelection.instanceId,
+            turnSpeed: modelSelectionsEqual(modelSelection, queuedRun.modelSelection)
+              ? queuedRun.turnSpeed
+              : undefined,
+          };
     if (
       updatedRun.steerWhenReadyRunId !== undefined &&
       (isSlashCommand({

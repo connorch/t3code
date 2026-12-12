@@ -2341,6 +2341,7 @@ export const layer: Layer.Layer<
           providerThread: input.providerThread,
           message: input.message,
           modelSelection: input.modelSelection,
+          ...(input.run.turnSpeed === undefined ? {} : { turnSpeed: input.run.turnSpeed }),
           runtimePolicy: input.runtimePolicy,
           ...(appContext.length === 0 ? {} : { appContext }),
           ...(input.readLatestProviderTurnOrdinal === undefined

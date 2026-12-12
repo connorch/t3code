@@ -74,6 +74,12 @@ describe("composerSubmissionIntentForKey", () => {
     ).toBe(expected);
   });
 
+  it.each([false, true])("sends one fast turn on Alt+Enter while running is %s", (isRunning) => {
+    expect(
+      composerSubmissionIntentForKey({ ...input, isRunning, event: { ...enter, altKey: true } }),
+    ).toBe("fast");
+  });
+
   it.each([["mod-enter", "one line"]] as const)(
     "starts a new thread in the foreground on Mod+Enter with %s",
     (sendShortcut, prompt) => {

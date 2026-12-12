@@ -209,6 +209,7 @@ export const make = (input: {
             messageId: turn.message.messageId,
             text: turn.message.text,
             model: turn.modelSelection.model,
+            modelOptions: turn.modelSelection.options,
             cwd: turn.runtimePolicy.cwd,
             providerThreadId: turn.providerThread.id,
             raw: turn,

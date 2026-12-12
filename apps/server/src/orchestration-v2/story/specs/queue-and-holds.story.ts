@@ -182,6 +182,37 @@ describe("Spec: Queue and Holds", () => {
     },
   );
 
+  it.effect("runs a sent or steered turn at its turn speed without changing the thread's", () => {
+    const fast = { id: "serviceTier", value: "priority" } as const;
+    const story = Story.make({ name: "queue-turn-speed", defaultModel: codexModel });
+    const t1 = Thread.ref("turn-speed");
+    return story(
+      Story.when(Thread.create(t1)),
+      Story.when(Thread.send(t1, "sent-fast", { modelSelection: codexModel, turnSpeed: fast })),
+      Story.call(Provider.startTurn, { threadId: t1, text: /sent-fast/, modelOptions: [fast] }),
+      Story.succeed(Provider.startTurn),
+      Story.emit(Provider.turnRunning(t1)),
+      // A steer with a turn speed waits for a turn of its own.
+      Story.when(Thread.steer(t1, "steered-fast", { modelSelection: codexModel, turnSpeed: fast })),
+      Story.runs(t1, ["running", "queued"]),
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.call(Provider.startTurn, { threadId: t1, text: /steered-fast/, modelOptions: [fast] }),
+      Story.succeed(Provider.startTurn),
+      Story.emit(Provider.turnRunning(t1)),
+      Story.emit(Provider.turnCompleted(t1)),
+      Story.projection(t1, (p) => {
+        assert.deepEqual(
+          p.runs.map((run) => [run.modelSelection, run.turnSpeed]),
+          [
+            [codexModel, fast],
+            [codexModel, fast],
+          ],
+        );
+        assert.deepEqual(p.thread.modelSelection, codexModel);
+      }),
+    );
+  });
+
   it.effect("places held queued messages after a continuation that started first", () => {
     const story = Story.make({ name: "queue-continuation-order" });
     const t1 = Thread.ref("continuation-order");
