@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema";
 
 import { resolveBrowserDefaults } from "~/browser/browserDefaults";
 import { isWebUrl, resolveBrowserLinkTargetPreference } from "~/browser/browserLinkTarget";
+import { focusBrowserSurfaceForUrl } from "~/browser/focusBrowserSurfaceForUrl";
 import type { OpenPreviewMutation } from "~/browser/openFileInPreview";
 import { isPreviewAvailableFor, previewRuntimeFor } from "~/browser/previewRuntime";
 import { recordVisitForThread } from "~/browserHistoryStore";
@@ -46,6 +47,11 @@ export async function openTerminalLinkInPreview<E>(
 
   if (!supportsPreview) {
     input.fallbackToBrowser();
+    return;
+  }
+
+  if (focusBrowserSurfaceForUrl(input.threadRef, input.url)) {
+    recordVisitForThread(input.threadRef, input.url);
     return;
   }
 
