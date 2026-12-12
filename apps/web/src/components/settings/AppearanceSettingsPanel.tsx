@@ -402,6 +402,27 @@ export function AppearanceSettingsPanel() {
             />
           }
         />
+        <SettingsRow
+          {...searchableSetting("wrap-panel-tabs")}
+          description={gt`Wrap right panel tabs onto extra rows instead of scrolling them sideways.`}
+          resetAction={
+            settings.panelTabsWrap !== DEFAULT_UNIFIED_SETTINGS.panelTabsWrap ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset wrap panel tabs to default`}
+                onClick={() =>
+                  updateSettings({ panelTabsWrap: DEFAULT_UNIFIED_SETTINGS.panelTabsWrap })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.panelTabsWrap}
+              onCheckedChange={(checked) => updateSettings({ panelTabsWrap: Boolean(checked) })}
+              aria-label={gt`Wrap panel tabs`}
+            />
+          }
+        />
         <AdvancedSettings
           targetIds={[
             searchableSetting("panel-animations").id,

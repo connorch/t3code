@@ -23491,5 +23491,9 @@
   "020d18c320e5dd3f": "Nach unten",
   "f706aecb14cff5d5": ["Eingabe: ", ["tokens"], ", ", ["cached"], " im Cache"],
   "4dfea773d58f15a8": ["Eingabe: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Ausgabe: ", ["tokens"]],
+  "d334affa4e810076": "Tabs im rechten Panel in zusätzliche Zeilen umbrechen, statt sie seitlich zu scrollen.",
+  "bd3bc46c06b0c342": "Panel-Tabs umbrechen auf Standard zurücksetzen",
+  "5239a7cb177cb38f": "Panel-Tabs umbrechen",
+  "45fe0ee5f919b35d": "rechtes panel tabs umbrechen zeilen mehrere scrollen überlauf tableiste wrap"
 }

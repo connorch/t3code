@@ -23421,5 +23421,9 @@
   "020d18c320e5dd3f": "Bajar",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
+  "d334affa4e810076": "Ajusta las pestañas del panel derecho en filas adicionales en lugar de desplazarlas lateralmente.",
+  "bd3bc46c06b0c342": "Restablecer el ajuste de pestañas del panel al valor predeterminado",
+  "5239a7cb177cb38f": "Ajustar pestañas del panel",
+  "45fe0ee5f919b35d": "panel derecho pestañas ajustar filas varias líneas desplazar desbordamiento barra de pestañas"
 }

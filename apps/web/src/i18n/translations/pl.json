@@ -25067,5 +25067,9 @@
   "020d18c320e5dd3f": "Przenieś niżej",
   "f706aecb14cff5d5": ["Wejście: ", ["tokens"], ", ", ["cached"], " z pamięci podręcznej"],
   "4dfea773d58f15a8": ["Wejście: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Wyjście: ", ["tokens"]],
+  "d334affa4e810076": "Zawijaj karty prawego panelu do kolejnych wierszy zamiast przewijać je w bok.",
+  "bd3bc46c06b0c342": "Zresetuj zawijanie kart panelu do domyślnego",
+  "5239a7cb177cb38f": "Zawijanie kart panelu",
+  "45fe0ee5f919b35d": "prawy panel karty zawijanie wiersze wiele linii przewijanie przepełnienie pasek kart"
 }

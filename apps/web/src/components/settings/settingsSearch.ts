@@ -451,6 +451,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("latex tex katex equations formulas markdown")],
   },
   {
+    id: "wrap-panel-tabs",
+    title: msg("Wrap panel tabs"),
+    to: "/settings/appearance",
+    searchTerms: [msg("right panel tabs wrap rows multiple lines scroll overflow tab bar")],
+  },
+  {
     id: "panel-animations",
     title: msg("Panel animations"),
     to: "/settings/appearance",
