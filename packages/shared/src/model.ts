@@ -150,6 +150,18 @@ export function fastTurnSpeed(
   return undefined;
 }
 
+/** The selection a run's provider turn uses: its own selection with its one-turn speed on top. */
+export function withTurnSpeed(
+  selection: ModelSelection,
+  speed: TurnSpeedOption | undefined,
+): ModelSelection {
+  if (speed === undefined) return selection;
+  return createModelSelection(selection.instanceId, selection.model, [
+    ...(selection.options ?? []).filter((option) => option.id !== speed.id),
+    speed,
+  ]);
+}
+
 /** Cursor ACP can default Fast to true; T3 requires a user selection. */
 export function withImplicitFastModeDefault(
   caps: ModelCapabilities,

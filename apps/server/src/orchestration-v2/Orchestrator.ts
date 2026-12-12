@@ -91,7 +91,6 @@ import {
   ThreadLinkedPullRequest,
   ThreadId,
   TurnItemId,
-  type TurnSpeedOption,
   TrimmedNonEmptyString,
   managedRuntimeModeCeilingMessage,
 } from "@t3tools/contracts";
@@ -1186,18 +1185,6 @@ function followsCurrentConversation(
     message?.followsThreadSelection === true ||
     (message?.notification?.source.kind === "monitor" && !isBufferedProviderNotification(message))
   );
-}
-
-/** The selection one turn runs with; a turn speed never changes the thread's own selection. */
-function withTurnSpeed(
-  selection: ModelSelection,
-  speed: TurnSpeedOption | undefined,
-): ModelSelection {
-  if (!speed) return selection;
-  return {
-    ...selection,
-    options: [...(selection.options ?? []).filter((option) => option.id !== speed.id), speed],
-  };
 }
 
 function queuedRunModelSelection(
@@ -3362,7 +3349,6 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           : "automatic-queue";
       const startingRun: OrchestrationV2Run = {
         ...queuedRun,
-        modelSelection: withTurnSpeed(queuedRun.modelSelection, queuedRun.turnSpeed),
         providerThreadId: queuedProviderThread.id,
         ordinal,
         status: "starting",
@@ -9532,7 +9518,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         threadId: command.threadId,
         ordinal,
         providerInstanceId: modelSelection.instanceId,
-        modelSelection: withTurnSpeed(modelSelection, command.turnSpeed),
+        modelSelection,
         ...(command.turnSpeed === undefined ? {} : { turnSpeed: command.turnSpeed }),
         providerThreadId,
         userMessageId: command.messageId,
@@ -10384,6 +10370,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ordinal,
       providerInstanceId: modelSelection.instanceId,
       modelSelection,
+      ...(command.turnSpeed === undefined ? {} : { turnSpeed: command.turnSpeed }),
       providerThreadId: providerThread.id,
       userMessageId: command.messageId,
       rootNodeId,
@@ -13492,6 +13479,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         commandId: command.commandId,
         commandType: command.type,
         cause: "A message that starts a fresh session can't steer the current turn.",
+      });
+    }
+    // A steer joins the running turn at its speed, so a one-turn speed needs a turn of its own.
+    if (queuedRun.turnSpeed !== undefined) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: "A message sent in Fast mode can't steer the current turn.",
       });
     }
     // Steering joins a turn that was not asked for this message's result, so it would be lost.

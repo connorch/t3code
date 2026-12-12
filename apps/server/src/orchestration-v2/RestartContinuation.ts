@@ -353,18 +353,8 @@ export const continueRestartedRun = Effect.fn("RestartContinuation.continueResta
           detail: text,
         },
         attachments: [],
-        // A one-turn speed resumes as one, so the thread does not keep it as its selection.
-        ...(source.turnSpeed === undefined
-          ? { modelSelection: source.modelSelection }
-          : {
-              modelSelection: {
-                ...source.modelSelection,
-                options: (source.modelSelection.options ?? []).filter(
-                  (option) => option.id !== source.turnSpeed?.id,
-                ),
-              },
-              turnSpeed: source.turnSpeed,
-            }),
+        modelSelection: source.modelSelection,
+        ...(source.turnSpeed === undefined ? {} : { turnSpeed: source.turnSpeed }),
         dispatchMode: { type: "start_immediately" },
         createdBy: "agent",
         creationSource: "server",
