@@ -31,6 +31,7 @@ import {
 } from "~/rightPanelStore";
 
 import { resolveBrowserDefaults } from "./browserDefaults";
+import { focusBrowserSurfaceForUrl } from "./focusBrowserSurfaceForUrl";
 import { msg } from "gt-react";
 import { m } from "~/i18n/messages";
 
@@ -66,6 +67,15 @@ export async function openUrlInPreview<E>(input: {
 }): Promise<AtomCommandResult<void, E | BrowserSettingsReadError>> {
   // Read before any await: a side chat pane that unmounts meanwhile drops its host mapping.
   const threadRef = rightPanelHostRef(input.threadRef);
+  // A visible link click reuses a tab already showing the URL; background and
+  // explicit-profile opens always want their own tab.
+  if (
+    !input.background &&
+    input.profileId === undefined &&
+    focusBrowserSurfaceForUrl(threadRef, input.url)
+  ) {
+    return AsyncResult.success(undefined);
+  }
   const defaults = await resolveBrowserDefaults().catch(
     (cause: unknown) => new BrowserSettingsReadError({ cause }),
   );

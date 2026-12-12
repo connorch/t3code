@@ -1,10 +1,12 @@
 import type { DiscoveredLocalServer, ScopedThreadRef } from "@t3tools/contracts";
+import { AsyncResult } from "effect/reactivity";
 import {
   mapAtomCommandResult,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 
 import { resolveDiscoveredServerUrl } from "~/browser/browserTargetResolver";
+import { focusBrowserSurfaceForUrl } from "~/browser/focusBrowserSurfaceForUrl";
 import type { BrowserSettingsReadError, OpenPreviewMutation } from "~/browser/openFileInPreview";
 import { recordVisitForThread } from "~/browserHistoryStore";
 import { useRightPanelStore } from "~/rightPanelStore";
@@ -20,6 +22,10 @@ export async function openDiscoveredPort<E>(input: {
     previewRuntimeFor(input.threadRef.environmentId) === "server"
       ? input.port.url
       : resolveDiscoveredServerUrl(input.threadRef.environmentId, input.port.url);
+  if (focusBrowserSurfaceForUrl(input.threadRef, resolvedUrl)) {
+    recordVisitForThread(input.threadRef, input.port.url);
+    return AsyncResult.success(undefined);
+  }
   const result = await openPreviewSession({
     openPreview: input.openPreview,
     threadRef: input.threadRef,
