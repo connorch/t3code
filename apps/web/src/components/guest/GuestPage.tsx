@@ -662,7 +662,7 @@ function GuestComposer({
     }
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Same as the app composer: Enter sends, Shift/Alt+Enter and IME composition are left alone.
+    // Enter sends; Shift/Alt+Enter and IME composition are left alone.
     if (
       event.key === "Enter" &&
       !event.shiftKey &&
