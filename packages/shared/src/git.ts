@@ -13,6 +13,11 @@ import * as Result from "effect/Result";
 import { foldLatinDiacritics } from "./path.ts";
 
 export const WORKTREE_BRANCH_PREFIX = "t3";
+// Scratch directory t3code provisions in every worktree it creates. It is
+// git-ignored via the repo's info/exclude (see
+// GitVcsDriverCore.provisionContextDirectory), so agents can hand the user
+// plans and other files there without dirtying git status.
+export const WORKTREE_CONTEXT_DIRECTORY_NAME = ".context";
 const TEMP_WORKTREE_HEX_TOKEN = "[0-9a-f]{8}";
 const TEMP_WORKTREE_UUID_V4_TOKEN =
   "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";

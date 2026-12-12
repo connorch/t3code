@@ -98,6 +98,7 @@ import {
   mcpAppToolResourceUri,
 } from "@t3tools/shared/mcpApp";
 import { AgentScope } from "@t3tools/shared/AgentScope";
+import { WORKTREE_CONTEXT_DIRECTORY_NAME } from "@t3tools/shared/git";
 import * as LaunchedChild from "../../process/launchedChild.ts";
 import * as ProviderProcesses from "../../process/providerProcesses.ts";
 import * as SpawnWorker from "../../process/SpawnWorker.ts";
@@ -2640,6 +2641,13 @@ export const layerQueryRunner: Layer.Layer<
   }),
 );
 
+// Appended to the system prompt when the session's cwd carries the
+// t3code-provisioned `.context/` scratch directory (worktrees get one at
+// creation; see GitVcsDriverCore.provisionContextDirectory). Only claimed when
+// the directory actually exists so the prompt never points at a missing path.
+export const CLAUDE_CONTEXT_DIRECTORY_INSTRUCTIONS =
+  "If the user asks you to build a plan, or you want somewhere to hand the user files that should not be committed to git, put them in the `.context` directory at the repository root. t3code automatically gitignores it.";
+
 type ClaudeFlagSettings = Parameters<ClaudeQuery["applyFlagSettings"]>[0];
 
 /** Thinking requires a new process. Clearing effort also requires one to reload user settings instead of model defaults. */
@@ -2828,6 +2836,8 @@ export function makeClaudeQueryOptions(input: {
   /** The thread's other folders: listed in the system prompt and granted as directories. */
   readonly workspace?: ProviderAdapter.ProviderAdapterV2RuntimePolicy["workspace"];
   readonly attachmentsDir?: string;
+  /** True when `cwd` carries the t3code-provisioned `.context/` scratch dir. */
+  readonly hasContextDirectory?: boolean;
   readonly settings?: ClaudeSettings;
   readonly promptSuggestions?: boolean;
   readonly sdkSettings?: string | ClaudeSdkSettings;
@@ -3011,6 +3021,7 @@ export function makeClaudeQueryOptions(input: {
               (deviceInstructions
                 ? `\n${T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH}\n`
                 : "")),
+        ...(input.hasContextDirectory === true ? [CLAUDE_CONTEXT_DIRECTORY_INSTRUCTIONS] : []),
         ...launchAppendSystemPrompt,
       ].join("\n\n"),
     },
@@ -15399,6 +15410,11 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             turnInput.nativeThreadHasTurns ?? turnInput.providerTurnOrdinal > 1;
           const shouldResume =
             resumeSessionAt !== undefined || openedWithResume || hasPersistedProviderTurn;
+          const hasContextDirectory =
+            turnInput.runtimePolicy.cwd !== null &&
+            (yield* fileSystem
+              .exists(path.join(turnInput.runtimePolicy.cwd, WORKTREE_CONTEXT_DIRECTORY_NAME))
+              .pipe(Effect.orElseSucceed(() => false)));
           const sdkSettings = withThreadSkillSettings(
             launchArgSettings === undefined
               ? undefined
@@ -15418,6 +15434,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               ? {}
               : { workspace: turnInput.runtimePolicy.workspace }),
             attachmentsDir,
+            ...(hasContextDirectory ? { hasContextDirectory: true } : {}),
             settings: adapterOptions.settings,
             // Delegated threads have no one typing, so they never ask for suggestions.
             promptSuggestions:

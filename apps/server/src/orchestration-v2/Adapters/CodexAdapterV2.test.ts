@@ -43,6 +43,7 @@ import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Predicate from "effect/Predicate";
 import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import { MCP_APP_OUTPUT_KEY, readMcpAppReference } from "@t3tools/shared/mcpApp";
 import { resolveAttachmentPath, resolveAttachmentPathById } from "../../attachmentStore.ts";
 import * as Fiber from "effect/Fiber";
@@ -298,6 +299,36 @@ describe("CodexAdapterV2 runtime policy", () => {
         value: "Filtered to overdue",
       });
       assert.isDefined(withT3.additionalContext?.["t3_code_runtime"]);
+    }),
+  );
+
+  it.effect("mentions the .context scratch directory in default mode only", () =>
+    Effect.gen(function* () {
+      const build = (interactionMode: "default" | "plan") =>
+        CodexAdapterV2.buildCodexTurnStartParams({
+          nativeThreadId: `native-context-dir-${interactionMode}`,
+          codexInput: [{ type: "text", text: "plan this" }],
+          runtimePolicy: {
+            runtimeMode: "full-access",
+            interactionMode,
+            cwd: "/workspace",
+          },
+          modelSelection: {
+            instanceId: ProviderInstanceId.make("codex"),
+            model: "gpt-5.4",
+          },
+          hasT3Mcp: true,
+          hasContextDirectory: true,
+        });
+
+      const defaultMode = yield* build("default");
+      const planMode = yield* build("plan");
+
+      assert.include(
+        defaultMode.additionalContext?.t3_code_scratch_dir?.value ?? "",
+        "`.context` directory",
+      );
+      assert.isUndefined(planMode.additionalContext?.t3_code_scratch_dir);
     }),
   );
 });
@@ -1012,6 +1043,7 @@ describe("CodexAdapterV2 process exit", () => {
         clientFactory: { open: () => Effect.succeed(client) },
         digest: yield* Digest.Digest,
         fileSystem: yield* FileSystem.FileSystem,
+        path: yield* Path.Path,
         idAllocator: yield* IdAllocator.IdAllocatorV2,
         serverConfig: yield* ProviderReplayHarness.makeReplayServerConfig(scenario).pipe(
           Effect.orDie,
@@ -1136,6 +1168,7 @@ describe("CodexAdapterV2 session initialize", () => {
         },
         digest: yield* Digest.Digest,
         fileSystem: yield* FileSystem.FileSystem,
+        path: yield* Path.Path,
         idAllocator: yield* IdAllocator.IdAllocatorV2,
         serverConfig: yield* ProviderReplayHarness.makeReplayServerConfig(transcript.scenario).pipe(
           Effect.orDie,
@@ -1472,6 +1505,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
   ) =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
       const idAllocator = yield* IdAllocator.IdAllocatorV2;
       const serverConfig = yield* ProviderReplayHarness.makeReplayServerConfig(
         transcript.scenario,
@@ -1535,6 +1569,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
         ...(models ? { models } : {}),
         digest: yield* Digest.Digest,
         fileSystem,
+        path,
         idAllocator,
         serverConfig: attachmentsDir ? { ...serverConfig, attachmentsDir } : serverConfig,
         continuationRequests: {
@@ -11260,6 +11295,7 @@ describe("CodexAdapterV2 post-settle continuation", () => {
           clientFactory: { open: () => Effect.succeed(client) },
           digest: yield* Digest.Digest,
           fileSystem: yield* FileSystem.FileSystem,
+          path: yield* Path.Path,
           idAllocator: yield* IdAllocator.IdAllocatorV2,
           serverConfig: yield* ProviderReplayHarness.makeReplayServerConfig(scenario).pipe(
             Effect.orDie,

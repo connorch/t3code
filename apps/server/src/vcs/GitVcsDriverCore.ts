@@ -43,7 +43,11 @@ import {
   type VcsRef,
 } from "@t3tools/contracts";
 import { createLegacyTextEncodingDetector } from "@t3tools/shared/filePreview";
-import { dedupeRemoteBranchesWithLocalMatches, refSearchMatches } from "@t3tools/shared/git";
+import {
+  dedupeRemoteBranchesWithLocalMatches,
+  refSearchMatches,
+  WORKTREE_CONTEXT_DIRECTORY_NAME,
+} from "@t3tools/shared/git";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as KeyedLock from "@t3tools/shared/KeyedLock";
 import { compactTraceAttributes } from "@t3tools/shared/observability";
@@ -99,6 +103,10 @@ function filterPrivateCheckpointRefs(stdout: string): string {
 }
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+// The workspace file tree only surfaces directories that contain files, so the
+// `.context` scratch directory is seeded with an empty placeholder to keep it
+// visible.
+const WORKTREE_CONTEXT_PLACEHOLDER_FILE = "_.txt";
 /** T3's record of the branch, named as on the host, that a branch was cut from. */
 const branchBaseConfigKey = (branch: string) => `branch.${branch}.t3-merge-base`;
 /**
@@ -8470,6 +8478,51 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
     },
   );
 
+  // Gives new worktrees a `.context/` scratch dir, ignored via the shared `info/exclude` (Git maps
+  // it to the common dir) so the tracked .gitignore stays untouched and one entry covers every
+  // checkout. The entry lands before the placeholder so it is born ignored; an untracked file
+  // would dirty status and block non-forced worktree removal.
+  const provisionContextDirectory = Effect.fn("provisionContextDirectory")(function* (
+    worktreePath: string,
+  ) {
+    const excludePath = path.resolve(
+      worktreePath,
+      (yield* runGitStdout("GitVcsDriver.createWorktree.excludePath", worktreePath, [
+        "rev-parse",
+        "--git-path",
+        "info/exclude",
+      ])).trim(),
+    );
+    // Anchored so only the root scratch dir is hidden, not nested `.context` folders. The
+    // unanchored form is what earlier builds wrote, so it counts as present too.
+    const excludeEntry = `/${WORKTREE_CONTEXT_DIRECTORY_NAME}/`;
+    const acceptedEntries = new Set([excludeEntry, `${WORKTREE_CONTEXT_DIRECTORY_NAME}/`]);
+    // Only a missing file reads as empty; any other read failure must not rewrite the shared file.
+    const existingExcludes = (yield* fileSystem.exists(excludePath))
+      ? yield* fileSystem.readFileString(excludePath)
+      : "";
+    const hasEntry = existingExcludes
+      .split(/\r?\n/)
+      .some((line) => acceptedEntries.has(line.trim()));
+    if (!hasEntry) {
+      yield* fileSystem.makeDirectory(path.dirname(excludePath), { recursive: true });
+      const separator =
+        existingExcludes.length === 0 || existingExcludes.endsWith("\n") ? "" : "\n";
+      yield* fileSystem.writeFileString(
+        excludePath,
+        `${existingExcludes}${separator}${excludeEntry}\n`,
+      );
+    }
+
+    const contextDirPath = path.join(worktreePath, WORKTREE_CONTEXT_DIRECTORY_NAME);
+    yield* fileSystem.makeDirectory(contextDirPath, { recursive: true });
+    // A branch may already track this file; never truncate it.
+    const placeholderPath = path.join(contextDirPath, WORKTREE_CONTEXT_PLACEHOLDER_FILE);
+    if (!(yield* fileSystem.exists(placeholderPath))) {
+      yield* fileSystem.writeFileString(placeholderPath, "");
+    }
+  });
+
   // A new worktree has no files yet, so t3.json and its pattern file come from the ref itself.
   const readWorktreeSparsePatterns = Effect.fn("readWorktreeSparsePatterns")(function* (
     cwd: string,
@@ -9201,6 +9254,17 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
         }),
       );
     }
+
+    // Best-effort: a missing scratch directory should not fail worktree
+    // creation.
+    yield* provisionContextDirectory(worktreePath).pipe(
+      Effect.catch((error) =>
+        Effect.logWarning("GitVcsDriver.createWorktree: failed to provision .context", {
+          worktreePath,
+          error,
+        }),
+      ),
+    );
 
     return {
       worktree: {

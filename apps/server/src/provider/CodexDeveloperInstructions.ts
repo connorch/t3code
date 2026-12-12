@@ -11,6 +11,13 @@ import {
 /** Codex silently truncates additionalContext values over 1,000 tokens, counted as UTF-8 bytes / 4. */
 export const CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES = 4_000;
 
+// `additionalContext` entry sent when the session cwd carries the
+// t3code-provisioned `.context/` scratch directory (worktrees get one at
+// creation). Callers pass it in Default mode only: Plan Mode forbids writing
+// files, and plans there flow through <proposed_plan> blocks instead.
+const T3_CODE_CONTEXT_DIRECTORY_INSTRUCTIONS =
+  "If the user asks you to build a plan, or you want somewhere to hand the user files that should not be committed to git, put them in the `.context` directory at the repository root. t3code automatically gitignores it.";
+
 export interface T3CodeToolAvailability {
   readonly browser: boolean;
   readonly device: boolean;
@@ -42,6 +49,7 @@ export interface CodexRuntimeInfo {
 export function buildCodexAdditionalContext(
   runtime: CodexRuntimeInfo,
   toolsAvailable: boolean | T3CodeToolAvailability = true,
+  options?: { readonly hasContextDirectory?: boolean },
 ): Record<string, V2TurnStartParams__AdditionalContextEntry> {
   const availability = normalizeAvailability(toolsAvailable);
   const tools = toolInstructions(availability);
@@ -60,5 +68,13 @@ export function buildCodexAdditionalContext(
       value: buildRuntimeInstructions({ harness: "Codex", ...runtime }),
     },
     ...(tools ? { t3_code_tools: { kind: "application", value: tools } } : {}),
+    ...(options?.hasContextDirectory === true
+      ? {
+          t3_code_scratch_dir: {
+            kind: "application",
+            value: T3_CODE_CONTEXT_DIRECTORY_INSTRUCTIONS,
+          },
+        }
+      : {}),
   };
 }

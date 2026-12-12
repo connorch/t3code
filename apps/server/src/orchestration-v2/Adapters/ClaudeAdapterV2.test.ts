@@ -300,6 +300,22 @@ describe("ClaudeAdapterV2 native resume history", () => {
 });
 
 describe("ClaudeAdapterV2 runtime query policy", () => {
+  it("mentions the .context scratch directory only when the cwd has one", () => {
+    const append = (hasContextDirectory: boolean) => {
+      const options = ClaudeAdapterV2.makeClaudeQueryOptions({
+        modelSelection: CLAUDE_TEST_MODEL_SELECTION,
+        nativeThreadId: "context-dir-thread",
+        resume: false,
+        cwd: "/workspace",
+        ...(hasContextDirectory ? { hasContextDirectory } : {}),
+      });
+      const systemPrompt = options.systemPrompt as { readonly append?: string };
+      return systemPrompt.append ?? "";
+    };
+    assert.include(append(true), ClaudeAdapterV2.CLAUDE_CONTEXT_DIRECTORY_INSTRUCTIONS);
+    assert.notInclude(append(false), "`.context`");
+  });
+
   it.each([
     ["--permission-mode acceptEdits", "acceptEdits"],
     ["--dangerously-skip-permissions", "bypassPermissions"],
