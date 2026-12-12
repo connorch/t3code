@@ -23125,5 +23125,20 @@
   "d334affa4e810076": "Wrap right panel tabs onto extra rows instead of scrolling them sideways.",
   "bd3bc46c06b0c342": "Reset wrap panel tabs to default",
   "5239a7cb177cb38f": "Wrap panel tabs",
-  "45fe0ee5f919b35d": "right panel tabs wrap rows multiple lines scroll overflow tab bar"
+  "45fe0ee5f919b35d": "right panel tabs wrap rows multiple lines scroll overflow tab bar",
+  "be3ad0b3791ead50": "Project to link with",
+  "ffb25aee6b2795ff": "Linked project name",
+  "12d945ad7b7a06ac": "Link project",
+  "08676d5d97cf9fe0": "Linked projects appear as one project and new threads can start on any of their machines. Links are saved on this device.",
+  "d4f9778d572fca13": "Link with",
+  "a7194ab1b21b04c8": "Choose a project",
+  "eabb770ddf58cb9a": "No other projects.",
+  "23a899df3d776ed6": "Link",
+  "3105f01bbbca9345": "Failed to rename linked project",
+  "47ecba5a55787320": "Linked projects",
+  "855e9bb1eff989d1": ["Unlink ", ["path"]],
+  "03f7dd7cc849af21": "Link another project",
+  "18de66540ddfd06e": "Treat another project, on this or another machine, as this project. Saved on this device.",
+  "0873c92c97f73f56": "Unlink",
+  "6330f4460ecf5a71": "Link with..."
 }

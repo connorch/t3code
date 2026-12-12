@@ -25071,5 +25071,20 @@
   "d334affa4e810076": "Zawijaj karty prawego panelu do kolejnych wierszy zamiast przewijać je w bok.",
   "bd3bc46c06b0c342": "Zresetuj zawijanie kart panelu do domyślnego",
   "5239a7cb177cb38f": "Zawijanie kart panelu",
-  "45fe0ee5f919b35d": "prawy panel karty zawijanie wiersze wiele linii przewijanie przepełnienie pasek kart"
+  "45fe0ee5f919b35d": "prawy panel karty zawijanie wiersze wiele linii przewijanie przepełnienie pasek kart",
+  "be3ad0b3791ead50": "Projekt do połączenia",
+  "ffb25aee6b2795ff": "Nazwa połączonego projektu",
+  "12d945ad7b7a06ac": "Połącz projekt",
+  "08676d5d97cf9fe0": "Połączone projekty są widoczne jako jeden projekt, a nowe wątki mogą startować na dowolnej z ich maszyn. Połączenia są zapisywane na tym urządzeniu.",
+  "d4f9778d572fca13": "Połącz z",
+  "a7194ab1b21b04c8": "Wybierz projekt",
+  "eabb770ddf58cb9a": "Brak innych projektów.",
+  "23a899df3d776ed6": "Połącz",
+  "3105f01bbbca9345": "Nie udało się zmienić nazwy połączonego projektu",
+  "47ecba5a55787320": "Połączone projekty",
+  "855e9bb1eff989d1": ["Rozłącz ", ["path"]],
+  "03f7dd7cc849af21": "Połącz inny projekt",
+  "18de66540ddfd06e": "Traktuj inny projekt, na tej lub innej maszynie, jako ten projekt. Zapisywane na tym urządzeniu.",
+  "0873c92c97f73f56": "Rozłącz",
+  "6330f4460ecf5a71": "Połącz z..."
 }

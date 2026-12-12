@@ -4,7 +4,11 @@ import { planProjectRemoval } from "@t3tools/client-runtime/state/projects";
 
 import { buildSidebarProjectSnapshots } from "../../sidebarProjectGrouping";
 import type { Project } from "../../types";
-import { scopeProjectSettingsGroup } from "./ProjectSettingsPanel.logic";
+import {
+  linkProjectGroups,
+  scopeProjectSettingsGroup,
+  unlinkProject,
+} from "./ProjectSettingsPanel.logic";
 
 const localEnvironmentId = EnvironmentId.make("local");
 const remoteEnvironmentId = EnvironmentId.make("remote");
@@ -41,7 +45,11 @@ function makeProject(environmentId: EnvironmentId, overrides: Partial<Project> =
 function projectGroup(projects: Project[]) {
   return buildSidebarProjectSnapshots({
     projects,
-    settings: { sidebarProjectGroupingMode: "repository", sidebarProjectGroupingOverrides: {} },
+    settings: {
+      sidebarProjectGroupingMode: "repository",
+      sidebarProjectGroupingOverrides: {},
+      sidebarProjectLinks: {},
+    },
     primaryEnvironmentId: localEnvironmentId,
     resolveEnvironmentLabel: (id) => id,
   })[0]!;
@@ -136,5 +144,61 @@ describe("project removal confirmation", () => {
     expect(plan.confirmationMessage).toBe(
       'Remove checkout "Repo" and delete its 1 thread?\nPath: /work/repo\nEnvironment: Local\nThose threads and any archived threads are deleted from T3 Code. Provider sessions are kept.\nOther entries in this grouped project are unaffected.\nThis action cannot be undone.',
     );
+  });
+});
+
+describe("linkProjectGroups", () => {
+  const newLinkId = () => "fresh";
+
+  it("gives every member of both groups a new shared link id", () => {
+    expect(
+      linkProjectGroups({
+        links: {},
+        memberKeys: ["studio:/a"],
+        targetMemberKeys: ["macbook:/b", "macbook:/c"],
+        newLinkId,
+      }),
+    ).toEqual({ "studio:/a": "fresh", "macbook:/b": "fresh", "macbook:/c": "fresh" });
+  });
+
+  it("extends an existing link instead of minting a new id", () => {
+    expect(
+      linkProjectGroups({
+        links: { "studio:/a": "old", "macbook:/b": "old" },
+        memberKeys: ["studio:/a", "macbook:/b"],
+        targetMemberKeys: ["linux:/c"],
+        newLinkId,
+      }),
+    ).toEqual({ "studio:/a": "old", "macbook:/b": "old", "linux:/c": "old" });
+  });
+
+  it("merges two links, moving the target link's other members too", () => {
+    expect(
+      linkProjectGroups({
+        links: { "studio:/a": "one", "macbook:/b": "two", "linux:/c": "two" },
+        memberKeys: ["studio:/a"],
+        targetMemberKeys: ["macbook:/b", "linux:/c"],
+        newLinkId,
+      }),
+    ).toEqual({ "studio:/a": "one", "macbook:/b": "one", "linux:/c": "one" });
+  });
+});
+
+describe("unlinkProject", () => {
+  it("removes one member and keeps a link that still has two", () => {
+    expect(
+      unlinkProject({ "studio:/a": "one", "macbook:/b": "one", "linux:/c": "one" }, "linux:/c"),
+    ).toEqual({ "studio:/a": "one", "macbook:/b": "one" });
+  });
+
+  it("drops the whole link when one member would remain", () => {
+    expect(
+      unlinkProject({ "studio:/a": "one", "macbook:/b": "one", "linux:/c": "two" }, "studio:/a"),
+    ).toEqual({ "linux:/c": "two" });
+  });
+
+  it("returns the same map for an unlinked project", () => {
+    const links = { "studio:/a": "one" };
+    expect(unlinkProject(links, "macbook:/b")).toBe(links);
   });
 });

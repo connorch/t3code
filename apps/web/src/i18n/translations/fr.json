@@ -23532,5 +23532,20 @@
   "d334affa4e810076": "Renvoyer les onglets du panneau de droite sur des lignes supplémentaires au lieu de les faire défiler horizontalement.",
   "bd3bc46c06b0c342": "Réinitialiser le retour à la ligne des onglets du panneau à la valeur par défaut",
   "5239a7cb177cb38f": "Onglets du panneau sur plusieurs lignes",
-  "45fe0ee5f919b35d": "panneau de droite onglets retour à la ligne lignes multiples défilement débordement barre d'onglets"
+  "45fe0ee5f919b35d": "panneau de droite onglets retour à la ligne lignes multiples défilement débordement barre d'onglets",
+  "be3ad0b3791ead50": "Projet à lier",
+  "ffb25aee6b2795ff": "Nom du projet lié",
+  "12d945ad7b7a06ac": "Lier le projet",
+  "08676d5d97cf9fe0": "Les projets liés apparaissent comme un seul projet et les nouveaux fils peuvent démarrer sur n'importe laquelle de leurs machines. Les liens sont enregistrés sur cet appareil.",
+  "d4f9778d572fca13": "Lier avec",
+  "a7194ab1b21b04c8": "Choisir un projet",
+  "eabb770ddf58cb9a": "Aucun autre projet.",
+  "23a899df3d776ed6": "Lier",
+  "3105f01bbbca9345": "Impossible de renommer le projet lié",
+  "47ecba5a55787320": "Projets liés",
+  "855e9bb1eff989d1": ["Délier ", ["path"]],
+  "03f7dd7cc849af21": "Lier un autre projet",
+  "18de66540ddfd06e": "Traiter un autre projet, sur cette machine ou une autre, comme ce projet. Enregistré sur cet appareil.",
+  "0873c92c97f73f56": "Délier",
+  "6330f4460ecf5a71": "Lier avec..."
 }

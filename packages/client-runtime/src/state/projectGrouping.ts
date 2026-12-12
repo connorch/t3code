@@ -21,6 +21,8 @@ const SCRATCH_PROJECT_SCOPE_KEY = "\0no-project";
 export interface ProjectGroupingSettings {
   readonly sidebarProjectGroupingMode: SidebarProjectGroupingMode;
   readonly sidebarProjectGroupingOverrides: Record<string, SidebarProjectGroupingMode>;
+  /** Physical project key -> link id. Clients without device links can omit this map. */
+  readonly sidebarProjectLinks?: Record<string, string>;
 }
 
 export type ProjectGroupingMode = SidebarProjectGroupingMode;
@@ -29,6 +31,7 @@ export function selectProjectGroupingSettings(settings: ClientSettings): Project
   return {
     sidebarProjectGroupingMode: settings.sidebarProjectGroupingMode,
     sidebarProjectGroupingOverrides: settings.sidebarProjectGroupingOverrides,
+    sidebarProjectLinks: settings.sidebarProjectLinks,
   };
 }
 
@@ -146,6 +149,18 @@ export function getProjectOrderKey(
   return derivePhysicalProjectKey(project);
 }
 
+/**
+ * Logical key for a manually linked project, or null when it is not linked.
+ * A link beats every grouping mode, including a `separate` override.
+ */
+function deriveLinkedProjectKey(
+  project: Pick<EnvironmentProject, "environmentId" | "workspaceRoot">,
+  settings: Pick<ProjectGroupingSettings, "sidebarProjectLinks">,
+): string | null {
+  const linkId = settings.sidebarProjectLinks?.[derivePhysicalProjectKey(project)];
+  return linkId ? `link:${linkId}` : null;
+}
+
 function resolveProjectGroupingMode(
   project: Pick<EnvironmentProject, "environmentId" | "workspaceRoot">,
   settings: ProjectGroupingSettings,
@@ -213,10 +228,13 @@ export function deriveLogicalProjectKeyFromSettings(
   settings: ProjectGroupingSettings,
   options?: { readonly groupScratchProjects?: boolean },
 ): string {
-  return deriveLogicalProjectKey(project, {
-    groupingMode: resolveProjectGroupingMode(project, settings),
-    groupScratchProjects: options?.groupScratchProjects ?? false,
-  });
+  return (
+    deriveLinkedProjectKey(project, settings) ??
+    deriveLogicalProjectKey(project, {
+      groupingMode: resolveProjectGroupingMode(project, settings),
+      groupScratchProjects: options?.groupScratchProjects ?? false,
+    })
+  );
 }
 
 /** The checkout a new thread in `project`'s group starts in on its environment: the group's root. */
@@ -247,6 +265,7 @@ export function resolveScratchProjectScopeKey(
   settings: ProjectGroupingSettings = {
     sidebarProjectGroupingMode: "repository",
     sidebarProjectGroupingOverrides: {},
+    sidebarProjectLinks: {},
   },
 ): string | null {
   if (key === null || key === SCRATCH_PROJECT_SCOPE_KEY) return key;
@@ -451,10 +470,12 @@ function resolvePhysicalProjects<TProject extends EnvironmentProject>(
       shouldReplacePhysicalProjectWinner(current, candidate) ? candidate : current,
     );
     const identitySource = selectProjectIdentitySource(physicalProjects, winner);
-    const logicalKey = deriveLogicalProjectKey(identitySource, {
-      groupingMode: resolveProjectGroupingMode(winner, settings),
-      groupScratchProjects,
-    });
+    const logicalKey =
+      deriveLinkedProjectKey(winner, settings) ??
+      deriveLogicalProjectKey(identitySource, {
+        groupingMode: resolveProjectGroupingMode(winner, settings),
+        groupScratchProjects,
+      });
     resolved.set(physicalProjectKey, { physicalProjectKey, winner, identitySource, logicalKey });
   }
   return resolved;

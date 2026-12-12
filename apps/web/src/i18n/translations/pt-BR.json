@@ -23433,5 +23433,20 @@
   "d334affa4e810076": "Quebra as abas do painel direito em linhas extras em vez de rolá-las para o lado.",
   "bd3bc46c06b0c342": "Redefinir a quebra das abas do painel para o padrão",
   "5239a7cb177cb38f": "Quebrar abas do painel",
-  "45fe0ee5f919b35d": "painel direito abas quebra linhas várias rolagem transbordamento barra de abas"
+  "45fe0ee5f919b35d": "painel direito abas quebra linhas várias rolagem transbordamento barra de abas",
+  "be3ad0b3791ead50": "Projeto para vincular",
+  "ffb25aee6b2795ff": "Nome do projeto vinculado",
+  "12d945ad7b7a06ac": "Vincular projeto",
+  "08676d5d97cf9fe0": "Projetos vinculados aparecem como um só projeto, e novas threads podem começar em qualquer uma das máquinas. Os vínculos são salvos neste dispositivo.",
+  "d4f9778d572fca13": "Vincular com",
+  "a7194ab1b21b04c8": "Escolha um projeto",
+  "eabb770ddf58cb9a": "Nenhum outro projeto.",
+  "23a899df3d776ed6": "Vincular",
+  "3105f01bbbca9345": "Falha ao renomear o projeto vinculado",
+  "47ecba5a55787320": "Projetos vinculados",
+  "855e9bb1eff989d1": ["Desvincular ", ["path"]],
+  "03f7dd7cc849af21": "Vincular outro projeto",
+  "18de66540ddfd06e": "Trate outro projeto, nesta ou em outra máquina, como este projeto. Salvo neste dispositivo.",
+  "0873c92c97f73f56": "Desvincular",
+  "6330f4460ecf5a71": "Vincular com..."
 }

@@ -23495,5 +23495,20 @@
   "d334affa4e810076": "Tabs im rechten Panel in zusätzliche Zeilen umbrechen, statt sie seitlich zu scrollen.",
   "bd3bc46c06b0c342": "Panel-Tabs umbrechen auf Standard zurücksetzen",
   "5239a7cb177cb38f": "Panel-Tabs umbrechen",
-  "45fe0ee5f919b35d": "rechtes panel tabs umbrechen zeilen mehrere scrollen überlauf tableiste wrap"
+  "45fe0ee5f919b35d": "rechtes panel tabs umbrechen zeilen mehrere scrollen überlauf tableiste wrap",
+  "be3ad0b3791ead50": "Zu verknüpfendes Projekt",
+  "ffb25aee6b2795ff": "Name des verknüpften Projekts",
+  "12d945ad7b7a06ac": "Projekt verknüpfen",
+  "08676d5d97cf9fe0": "Verknüpfte Projekte erscheinen als ein Projekt, und neue Threads können auf jedem ihrer Rechner starten. Verknüpfungen werden auf diesem Gerät gespeichert.",
+  "d4f9778d572fca13": "Verknüpfen mit",
+  "a7194ab1b21b04c8": "Projekt auswählen",
+  "eabb770ddf58cb9a": "Keine weiteren Projekte.",
+  "23a899df3d776ed6": "Verknüpfen",
+  "3105f01bbbca9345": "Verknüpftes Projekt konnte nicht umbenannt werden",
+  "47ecba5a55787320": "Verknüpfte Projekte",
+  "855e9bb1eff989d1": ["Verknüpfung lösen: ", ["path"]],
+  "03f7dd7cc849af21": "Weiteres Projekt verknüpfen",
+  "18de66540ddfd06e": "Ein anderes Projekt, auf diesem oder einem anderen Rechner, als dieses Projekt behandeln. Wird auf diesem Gerät gespeichert.",
+  "0873c92c97f73f56": "Verknüpfung lösen",
+  "6330f4460ecf5a71": "Verknüpfen mit..."
 }

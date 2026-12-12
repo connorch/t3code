@@ -21,7 +21,12 @@ import { T, useGT, useMessages, plural, part } from "gt-react";
 
 import { DraftId, useComposerDraftStore } from "../../composerDraftStore";
 import { releaseProjectDraftUploads } from "../../lib/composerDraftUploads";
-import { persistClientSettingsUpdate, useClientSettings } from "../../hooks/useSettings";
+import { randomUUID } from "../../lib/utils";
+import {
+  persistClientSettingsUpdate,
+  updateClientSettings,
+  useClientSettings,
+} from "../../hooks/useSettings";
 import { readLocalApi } from "../../localApi";
 import {
   derivePhysicalProjectKey,
@@ -54,6 +59,7 @@ import {
   canPickExternalProjectFavicon,
   ProjectFaviconPickerDialog,
 } from "./ProjectFaviconPickerDialog";
+import { LinkProjectDialog } from "./LinkProjectDialog";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectDefaultsSettings } from "./ProjectDefaultsSettings";
 import { ProjectRepositoriesSettings } from "./ProjectRepositoriesSettings";
@@ -61,8 +67,10 @@ import { ProjectWorktreeLayoutSettings } from "./ProjectWorktreeLayoutSettings";
 import {
   defaultProjectIcon,
   hasDefaultProjectIcon,
+  linkProjectGroups,
   projectGroupTitleNeedsUpdate,
   scopeProjectSettingsGroup,
+  unlinkProject,
 } from "./ProjectSettingsPanel.logic";
 import { useSettingsProjectGroups } from "./useSettingsProjectGroups";
 import { readUnloadedThreadCount } from "../../state/olderSettledShelf";
@@ -256,6 +264,7 @@ export function ProjectSettingsPanel({
     <ProjectDetail
       key={`${selected.projectKey}:${environmentId ?? "all"}:${checkoutKey ?? "all"}`}
       group={scopedGroup}
+      allGroups={groups}
       allMembers={selected.memberProjects}
       hasOtherMembers={members.length < selected.memberProjects.length}
     />
@@ -264,10 +273,12 @@ export function ProjectSettingsPanel({
 
 function ProjectDetail({
   group,
+  allGroups,
   allMembers,
   hasOtherMembers,
 }: {
   group: SidebarProjectSnapshot;
+  allGroups: ReadonlyArray<SidebarProjectSnapshot>;
   /** Pin and archive belong to the whole project, even when one machine is picked. */
   allMembers: ReadonlyArray<SidebarProjectGroupMember>;
   hasOtherMembers: boolean;
@@ -358,6 +369,48 @@ function ProjectDetail({
     group.memberProjects.every((member) => member.isScratch) &&
     group.memberProjects.some((member) => member.title !== SCRATCH_PROJECT_TITLE);
 
+  // Links are a device preference over the whole logical project, so they
+  // ignore the machine/checkout filter that scopes `group` elsewhere.
+  const fullGroup =
+    allGroups.find((candidate) => candidate.projectKey === group.projectKey) ?? group;
+  const projectLinks = useClientSettings((settings) => settings.sidebarProjectLinks);
+  const [linkDialogOpen, setLinkDialogOpen] = useState(false);
+  const [isLinking, setIsLinking] = useState(false);
+  const linkedMembers = fullGroup.memberProjects.filter(
+    (member) => projectLinks[member.physicalProjectKey] !== undefined,
+  );
+  const linkCandidates = allGroups.filter((candidate) => candidate.projectKey !== group.projectKey);
+  const linkProjects = async (input: { target: SidebarProjectSnapshot; name: string }) => {
+    const members = [...fullGroup.memberProjects, ...input.target.memberProjects];
+    if (members.some((member) => member.title !== input.name)) {
+      const renamed = await updateProjectGroup(
+        members,
+        { title: input.name },
+        gt`Failed to rename linked project`,
+      );
+      if (renamed._tag === "Failure") return;
+    }
+    await updateClientSettings({
+      sidebarProjectLinks: linkProjectGroups({
+        links: projectLinks,
+        memberKeys: fullGroup.memberProjects.map((member) => member.physicalProjectKey),
+        targetMemberKeys: input.target.memberProjects.map((member) => member.physicalProjectKey),
+        newLinkId: randomUUID,
+      }),
+    });
+    setLinkDialogOpen(false);
+  };
+  // React Compiler cannot compile try/finally, so the busy flag clears in .finally.
+  const linkWith = (input: { target: SidebarProjectSnapshot; name: string }) => {
+    setIsLinking(true);
+    return linkProjects(input).finally(() => setIsLinking(false));
+  };
+  const unlink = (member: SidebarProjectGroupMember) => {
+    void updateClientSettings({
+      sidebarProjectLinks: unlinkProject(projectLinks, member.physicalProjectKey),
+    });
+  };
+
   const removeMembers = async (members: ReadonlyArray<SidebarProjectGroupMember>) => {
     if (checkProjectAccess(members, gt`Failed to remove project`)) return;
     const api = readLocalApi();
@@ -381,6 +434,15 @@ function ProjectDetail({
     if (checkProjectAccess(members, gt`Failed to remove project`)) return;
 
     const draftStore = useComposerDraftStore.getState();
+    // A deleted checkout must not keep its link alive, or re-adding the
+    // folder would silently rejoin the group. Tracked per success so a
+    // failure later in the loop still clears the ones already gone.
+    let remainingLinks = projectLinks;
+    const persistLinks = () => {
+      if (remainingLinks !== projectLinks) {
+        void updateClientSettings({ sidebarProjectLinks: remainingLinks });
+      }
+    };
     const remainingMember = allMembers.find(
       (candidate) =>
         !members.some(
@@ -389,7 +451,10 @@ function ProjectDetail({
         ),
     );
     for (const member of members) {
-      if (checkProjectAccess([member], gt`Failed to remove project`)) return;
+      if (checkProjectAccess([member], gt`Failed to remove project`)) {
+        persistLinks();
+        return;
+      }
       const memberThreads = projectThreads.filter(
         (thread) => thread.environmentId === member.environmentId && thread.projectId === member.id,
       );
@@ -405,8 +470,10 @@ function ProjectDetail({
       );
       if (result._tag === "Failure") {
         reportProjectFailure(gt`Failed to remove "${{ title: member.title }}"`, result);
+        persistLinks();
         return;
       }
+      remainingLinks = unlinkProject(remainingLinks, member.physicalProjectKey);
       const projectRef = scopeProjectRef(member.environmentId, member.id);
       await waitForProjectRemoval(projectRef);
       releaseProjectDraftUploads(
@@ -430,6 +497,7 @@ function ProjectDetail({
       }
       draftStore.clearProjectDraftThreadId(projectRef);
     }
+    persistLinks();
 
     if (isWholeGroup && !hasOtherMembers) {
       void navigate({
@@ -538,6 +606,42 @@ function ProjectDetail({
           </SettingsRow>
         );
       })}
+    </SettingsSection>
+  );
+
+  const linkedProjects = (
+    <SettingsSection title={gt`Linked projects`}>
+      {linkedMembers.map((member) => (
+        <SettingsRow
+          key={member.physicalProjectKey}
+          title={member.environmentLabel ?? gt`Environment`}
+          description={member.workspaceRoot}
+          control={
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => unlink(member)}
+              aria-label={gt`Unlink ${{ path: member.workspaceRoot }}`}
+            >
+              <T>Unlink</T>
+            </Button>
+          }
+        />
+      ))}
+      <SettingsRow
+        title={gt`Link another project`}
+        description={gt`Treat another project, on this or another machine, as this project. Saved on this device.`}
+        control={
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={linkCandidates.length === 0}
+            onClick={() => setLinkDialogOpen(true)}
+          >
+            <T>Link with...</T>
+          </Button>
+        }
+      />
     </SettingsSection>
   );
 
@@ -701,6 +805,7 @@ function ProjectDetail({
         <ProjectRepositoriesSettings members={group.memberProjects} />
         <ProjectWorktreeLayoutSettings members={group.memberProjects} />
         {checkoutChoices}
+        {linkedProjects}
         <SettingsSection title={gt`Danger`}>
           <SettingsRow
             title={
@@ -753,6 +858,15 @@ function ProjectDetail({
         open={faviconPickerOpen && canEditGroup}
         projectName={group.displayName}
       />
+      {linkDialogOpen ? (
+        <LinkProjectDialog
+          currentGroup={fullGroup}
+          candidates={linkCandidates}
+          isSubmitting={isLinking}
+          onOpenChange={setLinkDialogOpen}
+          onSubmit={(input) => void linkWith(input)}
+        />
+      ) : null}
       {iconPickerOpen && canEditGroup ? (
         <Suspense fallback={null}>
           <ProjectIconPickerDialog

@@ -23425,5 +23425,20 @@
   "d334affa4e810076": "Ajusta las pestañas del panel derecho en filas adicionales en lugar de desplazarlas lateralmente.",
   "bd3bc46c06b0c342": "Restablecer el ajuste de pestañas del panel al valor predeterminado",
   "5239a7cb177cb38f": "Ajustar pestañas del panel",
-  "45fe0ee5f919b35d": "panel derecho pestañas ajustar filas varias líneas desplazar desbordamiento barra de pestañas"
+  "45fe0ee5f919b35d": "panel derecho pestañas ajustar filas varias líneas desplazar desbordamiento barra de pestañas",
+  "be3ad0b3791ead50": "Proyecto con el que vincular",
+  "ffb25aee6b2795ff": "Nombre del proyecto vinculado",
+  "12d945ad7b7a06ac": "Vincular proyecto",
+  "08676d5d97cf9fe0": "Los proyectos vinculados aparecen como un solo proyecto y los nuevos hilos pueden empezar en cualquiera de sus máquinas. Los vínculos se guardan en este dispositivo.",
+  "d4f9778d572fca13": "Vincular con",
+  "a7194ab1b21b04c8": "Elige un proyecto",
+  "eabb770ddf58cb9a": "No hay otros proyectos.",
+  "23a899df3d776ed6": "Vincular",
+  "3105f01bbbca9345": "No se pudo renombrar el proyecto vinculado",
+  "47ecba5a55787320": "Proyectos vinculados",
+  "855e9bb1eff989d1": ["Desvincular ", ["path"]],
+  "03f7dd7cc849af21": "Vincular otro proyecto",
+  "18de66540ddfd06e": "Trata otro proyecto, en esta u otra máquina, como este proyecto. Se guarda en este dispositivo.",
+  "0873c92c97f73f56": "Desvincular",
+  "6330f4460ecf5a71": "Vincular con..."
 }
