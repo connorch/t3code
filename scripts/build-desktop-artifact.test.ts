@@ -21,6 +21,7 @@ import {
   BuildCommandFailedError,
   readWorkspaceConfig,
   createBuildConfig,
+  selectLocalMacSigningIdentity,
   DESKTOP_FILE_EXCLUSIONS,
   packWindowsServerAsar,
   renderMacPasskeyEntitlements,
@@ -234,6 +235,31 @@ const makeLinuxPackagedAppFixture = Effect.fn("test.makeLinuxPackagedAppFixture"
 );
 
 it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+  it("prefers a configured, then Developer ID, then local self-signed macOS identity", () => {
+    const developerId = "1111111111111111111111111111111111111111";
+    const selfSigned = "2222222222222222222222222222222222222222";
+    const other = "3333333333333333333333333333333333333333";
+    const output = [
+      `  1) ${other} "Other Local"`,
+      `  2) ${selfSigned} "T3 Code Local Signing"`,
+      `  3) ${developerId} "Developer ID Application: Example (TEAM123456)"`,
+      "     3 valid identities found",
+    ].join("\n");
+
+    assert.equal(selectLocalMacSigningIdentity(output, undefined), developerId);
+    assert.equal(selectLocalMacSigningIdentity(output, "Other Local"), other);
+    assert.equal(selectLocalMacSigningIdentity(output, selfSigned.toLowerCase()), selfSigned);
+    assert.equal(selectLocalMacSigningIdentity(output, "Missing"), undefined);
+    assert.equal(
+      selectLocalMacSigningIdentity(output.replace(/^.*Developer ID.*$/m, ""), undefined),
+      selfSigned,
+    );
+    assert.equal(
+      selectLocalMacSigningIdentity(`  1) ${other} "Other Local"`, undefined),
+      undefined,
+    );
+  });
+
   it.effect(
     "builds web, server and desktop with the resolved version, restores changed manifests and preserves edits to matching ones",
     () =>
