@@ -115,11 +115,30 @@ changes on every rebuild, so the grant silently stops applying to the next build
 2. The first `Developer ID Application` identity in the keychain.
 3. A self-signed certificate named `T3 Code Local Signing`.
 
-With none of these, the build falls back to ad-hoc signing and logs a warning.
+An explicit identity must match or the build stops. With no setting and no matching identity,
+the build falls back to ad-hoc signing and logs a warning.
 `vp run install:desktop:local` avoids that: on a Mac with no identity, its first run in a terminal
 creates `T3 Code Local Signing` in the System keychain (it asks for your password), where both
 local builds and Tailscale SSH builds find it. Only `codesign` can use the key, without a prompt.
 Any account on the Mac can then sign with it, so only do this on a Mac you trust.
+
+For optional notarization of a personal Developer ID build, store an app-specific password in the default Keychain
+once. Enter it at the hidden prompt. Use the exact identity from `security find-identity -v -p codesigning`.
+
+```sh
+xcrun notarytool store-credentials mac-distribution --apple-id '<Apple Account>' --team-id '<Team ID>'
+T3CODE_MAC_SIGNING_IDENTITY='Developer ID Application: Your Name (TEAMID)' \
+  T3CODE_MAC_NOTARY_PROFILE=mac-distribution vp run dist:desktop:dmg:arm64
+```
+
+The profile opts into sending the app and signed disk image to Apple for notarization.
+The ZIP contains the stapled app. The DMG gets its own ticket. Omit the profile for local
+signing only. Reserve `--signed` for the [release workflow](./03_release.md#apple-signing-and-notarization-macos)
+with T3's passkey provisioning profile.
+
+Changing signers keeps the bundle ID and data paths, but macOS may ask again for permissions
+or Keychain access. Use the same team for subsequent builds. Switching between personal and
+official signatures may require a manual install because updates verify the signer.
 
 To create the certificate by hand instead, open Keychain Access, choose **Keychain Access >
 Certificate Assistant > Create a Certificate**, name it `T3 Code Local Signing`, and set Identity
@@ -143,6 +162,23 @@ rm ~/t3.p12
 
 Keep the login copy: it is the same key, so local and Tailscale SSH builds produce the same
 signature and keep the same grants.
+
+### FleetFizz on Apple silicon
+
+FleetFizz 0.16+ can sign one ZIP on the initiating Mac. Set the tracked repo's `build` and
+`install` commands as below, replacing the team and identity with your own. FleetFizz provides
+`FLEETFIZZ_ARTIFACTS` to both commands. Keep any machine-specific CLI setup in `install`.
+
+```json
+{
+  "build": "pnpm install --frozen-lockfile && T3CODE_APPLE_TEAM_ID=TEAM123456 T3CODE_MAC_SIGNING_IDENTITY='Developer ID Application: Your Name (TEAM123456)' pnpm install:desktop:local --fleet-build",
+  "install": "T3CODE_APPLE_TEAM_ID=TEAM123456 pnpm install:desktop:local --fleet-install"
+}
+```
+
+The build skips notarization. Each Mac verifies the Developer ID team, bundle ID and architecture
+before replacing the app. The target needs the Command Line Tools but no signing credentials.
+Keep your Developer ID private key in the initiating user's login Keychain.
 
 ### Windows installer prerequisites
 

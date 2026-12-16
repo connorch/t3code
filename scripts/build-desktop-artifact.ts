@@ -1425,10 +1425,12 @@ export const LOCAL_MAC_SIGNING_CERTIFICATE_NAME = "T3 Code Local Signing";
  * Picks a local macOS signing identity from `security find-identity` output: the configured
  * one, else the first Developer ID Application, else the local certificate. Returns the SHA-1,
  * which electron-builder matches without rejecting Apple name prefixes.
+ * Notarization requires an explicit Developer ID Application identity and disables fallback.
  */
 export function selectLocalMacSigningIdentity(
   findIdentityOutput: string,
   configured: string | undefined,
+  requireDeveloperId = false,
 ): string | undefined {
   const identities = findIdentityOutput.split("\n").flatMap((line) => {
     const match = /^\s*\d+\)\s+([0-9A-F]{40})\s+"(.+)"$/i.exec(line);
@@ -1437,8 +1439,13 @@ export function selectLocalMacSigningIdentity(
   const find = (predicate: (identity: (typeof identities)[number]) => boolean) =>
     identities.find(predicate)?.hash;
 
+  if (requireDeveloperId && !configured) return undefined;
   if (configured) {
-    return find(({ hash, name }) => name === configured || hash === configured.toUpperCase());
+    return find(
+      ({ hash, name }) =>
+        (!requireDeveloperId || name.startsWith("Developer ID Application:")) &&
+        (name === configured || hash === configured.toUpperCase()),
+    );
   }
   return (
     find(({ name }) => name.startsWith("Developer ID Application:")) ??
@@ -1446,30 +1453,38 @@ export function selectLocalMacSigningIdentity(
   );
 }
 
-// macOS records privacy grants such as Local Network against the app's
-// designated requirement. An ad-hoc signature's requirement is its cdhash,
-// which changes on every rebuild, so local builds sign with a stable keychain
-// identity when one exists and fall back to ad-hoc with a warning otherwise.
-const resolveLocalMacSigningIdentity = Effect.fn("resolveLocalMacSigningIdentity")(function* () {
-  const configured = Option.getOrUndefined(
-    yield* Config.String("T3CODE_MAC_SIGNING_IDENTITY").pipe(Config.option),
-  )?.trim();
+class MissingMacSigningIdentityError extends Schema.TaggedError<MissingMacSigningIdentityError>()(
+  "MissingMacSigningIdentityError",
+  { message: Schema.String },
+) {}
+
+// An ad-hoc signature changes its designated requirement on every rebuild, losing privacy grants.
+const resolveLocalMacSigning = Effect.fn("resolveLocalMacSigning")(function* () {
+  const configured = (yield* Config.String("T3CODE_MAC_SIGNING_IDENTITY").pipe(
+    Config.withDefault(""),
+  )).trim();
+  const profile = (yield* Config.String("T3CODE_MAC_NOTARY_PROFILE").pipe(
+    Config.withDefault(""),
+  )).trim();
   const result = yield* spawnAndCollectOutput(
     ChildProcess.make("security", ["find-identity", "-v", "-p", "codesigning"]),
   ).pipe(Effect.orElseSucceed(() => ({ stdout: "", stderr: "", exitCode: 1 })));
-  const identity = selectLocalMacSigningIdentity(result.stdout, configured || undefined);
-
+  const identity = selectLocalMacSigningIdentity(result.stdout, configured, Boolean(profile));
+  if (!identity && (configured || profile)) {
+    return yield* new MissingMacSigningIdentityError({
+      message: profile
+        ? "Local notarization requires T3CODE_MAC_SIGNING_IDENTITY set to a valid Developer ID Application name or SHA-1."
+        : "T3CODE_MAC_SIGNING_IDENTITY does not match a valid code signing identity in the keychain.",
+    });
+  }
   if (identity) {
     yield* Effect.log(`[desktop-artifact] Signing local macOS build with identity ${identity}.`);
   } else {
     yield* Effect.logWarning(
-      configured
-        ? `[desktop-artifact] T3CODE_MAC_SIGNING_IDENTITY '${configured}' is not a valid code signing identity in the keychain.`
-        : `[desktop-artifact] No Developer ID or '${LOCAL_MAC_SIGNING_CERTIFICATE_NAME}' code signing identity found in the keychain.`,
-      "Falling back to an ad-hoc signature: macOS privacy grants such as Local Network will not survive a rebuild. See docs/operations/00_development.md#local-macos-signing.",
+      "No local signing identity found. With ad-hoc signing, macOS privacy grants such as Local Network will not survive a rebuild. See docs/operations/00_development.md#local-macos-signing.",
     );
   }
-  return identity;
+  return { identity, profile };
 });
 
 export function resolveFffNativeDependencies(
@@ -2906,6 +2921,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     | undefined,
   wslRuntimeBundled = false,
   arch?: typeof BuildArch.Type,
+  localMacSigning?: { readonly identity: string | undefined; readonly profile: string },
 ) {
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
@@ -3019,7 +3035,13 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
           role: "Viewer",
         },
       ],
-      ...(signed ? { sign: path.join(repoRoot, "scripts/sign-macos.ts") } : {}),
+      ...(signed
+        ? { sign: path.join(repoRoot, "scripts/sign-macos.ts") }
+        : {
+            identity: localMacSigning?.identity ?? null,
+            forceCodeSigning: Boolean(localMacSigning?.identity),
+            notarize: Boolean(localMacSigning?.profile),
+          }),
       ...(macPasskeySigning
         ? {
             entitlements: macPasskeySigning.entitlementsPath,
@@ -3031,6 +3053,8 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
 
   if (platform === "mac" && target === "dmg") {
     buildConfig.dmg = {
+      // Stapling changes the DMG bytes after packaging. Only the ZIP should carry update metadata.
+      ...(localMacSigning?.profile ? { sign: true, writeUpdateInfo: false } : {}),
       // Finder caches DMG backgrounds by volume name; give each installer its own.
       title: `${resolveDesktopProductName(version)} ${version} Installer`,
       background: `dmg/dmg-background-${updateChannel}.png`,
@@ -3891,6 +3915,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       }),
     });
   }
+  const localMacSigning =
+    options.platform === "mac" && !options.signed && hostPlatform === "darwin"
+      ? yield* resolveLocalMacSigning()
+      : undefined;
   const workspaceConfig = yield* readWorkspaceConfig();
   const workspaceCatalog = workspaceConfig.catalog ?? {};
   const workspaceOverrides = workspaceConfig.overrides ?? {};
@@ -4204,6 +4232,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
         : undefined,
       bundlesWslRuntime({ platform: options.platform, runtimeArchivePath: options.wslRuntime }),
       options.arch,
+      localMacSigning,
     ),
     dependencies: stageDependencies,
     devDependencies: {
@@ -4306,11 +4335,12 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     delete buildEnv.APPLE_API_KEY;
     delete buildEnv.APPLE_API_KEY_ID;
     delete buildEnv.APPLE_API_ISSUER;
-    if (options.platform === "mac" && hostPlatform === "darwin") {
-      const localIdentity = yield* resolveLocalMacSigningIdentity();
-      if (localIdentity) {
-        buildEnv.CSC_NAME = localIdentity;
-      }
+    delete buildEnv.APPLE_ID;
+    delete buildEnv.APPLE_APP_SPECIFIC_PASSWORD;
+    delete buildEnv.APPLE_KEYCHAIN;
+    delete buildEnv.APPLE_KEYCHAIN_PROFILE;
+    if (localMacSigning?.profile) {
+      buildEnv.APPLE_KEYCHAIN_PROFILE = localMacSigning.profile;
     }
   }
 
@@ -4389,6 +4419,26 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   // x64 builds on arm64 runners; the arm64 check covers the shared JS bundle.
   if (options.platform === "mac" && options.arch === "arm64" && hostPlatform === "darwin") {
     yield* validateMacPackagedPayload({ stageDistDir, verbose: options.verbose });
+  }
+
+  if (localMacSigning?.profile && options.target === "dmg") {
+    const dmg = path.join(stageDistDir, `T3-Code-${appVersion}-${options.arch}.dmg`);
+    yield* Effect.log("[desktop-artifact] Notarizing signed disk image...");
+    yield* runCommand(
+      ChildProcess.make("xcrun", [
+        "notarytool",
+        "submit",
+        dmg,
+        "--keychain-profile",
+        localMacSigning.profile,
+        "--wait",
+      ]),
+      { label: "xcrun notarytool submit", verbose: options.verbose },
+    );
+    yield* runCommand(ChildProcess.make("xcrun", ["stapler", "staple", dmg]), {
+      label: "xcrun stapler staple",
+      verbose: options.verbose,
+    });
   }
 
   const copiedArtifacts = yield* copyDesktopBuildArtifacts(

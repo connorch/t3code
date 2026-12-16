@@ -250,6 +250,11 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     assert.equal(selectLocalMacSigningIdentity(output, "Other Local"), other);
     assert.equal(selectLocalMacSigningIdentity(output, selfSigned.toLowerCase()), selfSigned);
     assert.equal(selectLocalMacSigningIdentity(output, "Missing"), undefined);
+
+    // A notarization request must pin a Developer ID, even when one is auto-discoverable.
+    assert.equal(selectLocalMacSigningIdentity(output, undefined, true), undefined);
+    assert.equal(selectLocalMacSigningIdentity(output, selfSigned, true), undefined);
+    assert.equal(selectLocalMacSigningIdentity(output, developerId, true), developerId);
     assert.equal(
       selectLocalMacSigningIdentity(output.replace(/^.*Developer ID.*$/m, ""), undefined),
       selfSigned,
