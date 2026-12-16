@@ -10,7 +10,7 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-# Set by the signing and Linux paths. The trap outlives the function that fills
+# Set by the build and install paths. The trap outlives the function that fills
 # it in, so this cannot be a local.
 WORK_DIR=""
 cleanup() {
@@ -19,6 +19,73 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
+
+# FleetFizz passes the same artifact directory contract to both commands. Never
+# fall back to a target-side build or the latest ZIP from a previous checkout.
+fleet_macos() {
+  local mode="$1"
+  local artifacts="${FLEETFIZZ_ARTIFACTS:?Missing FleetFizz artifact directory}"
+  local team="${T3CODE_APPLE_TEAM_ID:?Set the expected Developer ID team}"
+  if [[ "$(uname -s)" != Darwin || "$(uname -m)" != arm64 || ! "$team" =~ ^[A-Z0-9]{10}$ ]]; then
+    echo "Fleet builds require an Apple silicon Mac and a 10-character Apple team ID." >&2
+    return 1
+  fi
+
+  local archive="$artifacts/T3-Code-arm64.zip"
+  local zip_path="$archive"
+  local app_name
+  app_name="$(node -p 'require("./apps/desktop/package.json").productName')"
+  local dest="/Applications/$app_name.app"
+  if [ "$mode" = --fleet-build ]; then
+    : "${T3CODE_MAC_SIGNING_IDENTITY:?Set the Developer ID Application identity}"
+    WORK_DIR="$(mktemp -d)"
+    T3CODE_DESKTOP_SIGNED=false T3CODE_MAC_NOTARY_PROFILE="" \
+      pnpm dist:desktop:artifact --platform mac --target zip --arch arm64 --output-dir "$WORK_DIR"
+    local archives=("$WORK_DIR"/T3-Code-*-arm64.zip)
+    if [ "${#archives[@]}" -ne 1 ] || [ ! -f "${archives[0]}" ]; then
+      echo "Expected exactly one arm64 ZIP from the desktop build." >&2
+      return 1
+    fi
+    zip_path="${archives[0]}"
+  else
+    WORK_DIR="$(mktemp -d /Applications/.t3-install.XXXXXXXX)"
+  fi
+
+  local app="$WORK_DIR/unpacked/$app_name.app"
+  ditto -xk "$zip_path" "$WORK_DIR/unpacked"
+  local plist="$app/Contents/Info.plist"
+  if [[ ! -d "$app" || -L "$app" ||
+    "$(plutil -extract CFBundleIdentifier raw "$plist")" != com.t3tools.t3code ||
+    "$(plutil -extract CFBundleExecutable raw "$plist")" != "$app_name" ]]; then
+    echo "Unexpected app bundle in $zip_path. Expected $app_name.app (com.t3tools.t3code)." >&2
+    return 1
+  fi
+  codesign --verify --deep --strict --all-architectures \
+    -R="identifier \"com.t3tools.t3code\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$team\"" "$app"
+  lipo -verify_arch arm64 "$app/Contents/MacOS/$app_name"
+
+  if [ "$mode" = --fleet-build ]; then
+    cp "$zip_path" "$archive"
+    return
+  fi
+
+  # Swap on the same volume so an interruption cannot leave the install path empty.
+  if [ -e "$dest" ]; then
+    swift -e 'import Darwin
+      if renamex_np(CommandLine.arguments[1], CommandLine.arguments[2], UInt32(RENAME_SWAP)) != 0 {
+        perror("Could not swap app bundles")
+        exit(1)
+      }' "$app" "$dest"
+  else
+    mv "$app" "$dest"
+  fi
+  echo "Installed to $dest"
+}
+
+if [ "$#" -eq 1 ] && [[ "$1" = --fleet-build || "$1" = --fleet-install ]]; then
+  fleet_macos "$1"
+  exit 0
+fi
 
 SKIP_BUILD=false
 for arg in "$@"; do
@@ -40,7 +107,7 @@ ensure_signing_identity() {
   local name="T3 Code Local Signing"
   local system_keychain="/Library/Keychains/System.keychain"
 
-  if [ -n "${T3CODE_MAC_SIGNING_IDENTITY:-}" ] ||
+  if [ -n "${T3CODE_MAC_NOTARY_PROFILE:-}" ] || [ -n "${T3CODE_MAC_SIGNING_IDENTITY:-}" ] ||
     security find-identity -v -p codesigning | grep -qE "\"($name|Developer ID Application:.*)\""; then
     return
   fi
