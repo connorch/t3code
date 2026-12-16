@@ -67,7 +67,7 @@ fleet_macos() {
   fi
   codesign --verify --deep --strict --all-architectures \
     -R="identifier \"com.t3tools.t3code\" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = \"$team\"" "$app"
-  lipo -verify_arch arm64 "$app/Contents/MacOS/$app_name"
+  lipo "$app/Contents/MacOS/$app_name" -verify_arch arm64
 
   if [ "$mode" = --fleet-build ]; then
     cp "$zip_path" "$archive"
