@@ -33,9 +33,6 @@ fleet_macos() {
 
   local archive="$artifacts/T3-Code-arm64.zip"
   local zip_path="$archive"
-  local app_name
-  app_name="$(node -p 'require("./apps/desktop/package.json").productName')"
-  local dest="/Applications/$app_name.app"
   if [ "$mode" = --fleet-build ]; then
     : "${T3CODE_MAC_SIGNING_IDENTITY:?Set the Developer ID Application identity}"
     WORK_DIR="$(mktemp -d)"
@@ -51,13 +48,21 @@ fleet_macos() {
     WORK_DIR="$(mktemp -d /Applications/.t3-install.XXXXXXXX)"
   fi
 
-  local app="$WORK_DIR/unpacked/$app_name.app"
   ditto -xk "$zip_path" "$WORK_DIR/unpacked"
+  local apps=("$WORK_DIR/unpacked/"*.app)
+  local app="${apps[0]}"
   local plist="$app/Contents/Info.plist"
-  if [[ ! -d "$app" || -L "$app" ||
-    "$(plutil -extract CFBundleIdentifier raw "$plist")" != com.t3tools.t3code ||
-    "$(plutil -extract CFBundleExecutable raw "$plist")" != "$app_name" ]]; then
-    echo "Unexpected app bundle in $zip_path. Expected $app_name.app (com.t3tools.t3code)." >&2
+  if [[ "${#apps[@]}" -ne 1 || ! -d "$app" || -L "$app" ||
+    "$(plutil -extract CFBundleIdentifier raw "$plist")" != com.t3tools.t3code ]]; then
+    echo "Expected a single T3 Code app in $zip_path." >&2
+    return 1
+  fi
+  # Nightly builds override the manifest name. Match the archive folder to the signed executable.
+  local app_name
+  app_name="$(plutil -extract CFBundleExecutable raw "$plist")"
+  if [[ "${app##*/}" != "$app_name.app" ||
+    ( "$app_name" != "T3 Code (Nightly)" && "$app_name" != "$(node -p 'require("./apps/desktop/package.json").productName')" ) ]]; then
+    echo "Unexpected T3 Code bundle name in $zip_path." >&2
     return 1
   fi
   codesign --verify --deep --strict --all-architectures \
@@ -69,6 +74,7 @@ fleet_macos() {
     return
   fi
 
+  local dest="/Applications/$app_name.app"
   # Swap on the same volume so an interruption cannot leave the install path empty.
   if [ -e "$dest" ]; then
     swift -e 'import Darwin
